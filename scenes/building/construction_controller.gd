@@ -4,14 +4,15 @@ extends Node2D
 ## Lets the player build walls and floors, and take them down again.
 ##
 ## How it works, step by step:
-##   1. Press Bouw (B on a keyboard) to choose what to build. Every press
-##      picks the next one: wooden wall, stone wall, wooden floor, and then
-##      nothing again.
+##   1. Press Bouw (Q on a keyboard) to open the list of things to build.
+##      On a keyboard, left and right pick one; press Bouw again to close
+##      the list. On a tablet, tap the one you want. While the list is open
+##      the player stands still.
 ##   2. Walk to where you want it and turn to face that way: left, right, up
 ##      or down. The tile right in front of the player lights up.
 ##   3. The square is green when you can build there and red with a cross
 ##      when you can't.
-##   4. Press Zet (Z) to put it down. The materials come out of your
+##   4. Press Zet (F) to put it down. The materials come out of your
 ##      backpack.
 ##   5. To take a block down, face it and press Pak (E), the same button
 ##      that collects from trees. You get all the materials back.
@@ -45,7 +46,7 @@ enum Check {
 ## Where walls and floors go.
 @export var construction_layer: TileMapLayer
 
-## Everything the player can build, in the order Bouw goes through them.
+## Everything the player can build, in the order the Bouw list shows them.
 ## Drag a building .tres file here to add one.
 @export var buildings: Array[BuildingDefinition] = []
 
@@ -69,6 +70,9 @@ enum Check {
 ## Emitted when Bouw chooses something else (or nothing).
 signal selection_changed
 
+## Emitted when the Bouw list opens or closes.
+signal choosing_changed
+
 ## Emitted when something is built.
 signal built(building: BuildingDefinition, cell: Vector2i)
 
@@ -85,6 +89,9 @@ signal action_refused(message: String)
 
 ## What Zet will put down, or null when nothing is chosen.
 var selected_building: BuildingDefinition = null
+
+## True while the Bouw list is open. The player stands still meanwhile.
+var is_choosing: bool = false
 
 ## The tile in front of the player, where the next block goes.
 var target_cell: Vector2i = Vector2i.ZERO
@@ -109,6 +116,11 @@ func _ready() -> void:
 ##   put it there and red with a cross if not.
 ## - Otherwise there is no square.
 func _process(_delta: float) -> void:
+	# Walking up or down closes the Bouw list, with the keyboard or with the
+	# joystick, so nobody gets stuck standing still.
+	if is_choosing and Input.get_axis("move_up", "move_down") != 0.0:
+		close_chooser()
+
 	target_cell = get_cell_in_front_of_player()
 	highlight.global_position = cell_to_world(target_cell)
 
@@ -128,23 +140,58 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("choose_building"):
-		choose_next_building()
+		if is_choosing:
+			close_chooser()
+		else:
+			open_chooser()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("place_building"):
+		# Zet with the list open: keep what you picked and put it down.
+		close_chooser()
 		place_in_front()
+		get_viewport().set_input_as_handled()
+	elif is_choosing and event.is_action_pressed("move_left"):
+		choose_next_building(-1)
+		get_viewport().set_input_as_handled()
+	elif is_choosing and event.is_action_pressed("move_right"):
+		choose_next_building(1)
 		get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- choosing
 
-## Picks the next building in the list. After the last one comes nothing,
-## and after nothing the first one again.
-func choose_next_building() -> void:
-	var index := buildings.find(selected_building)  # -1 when nothing is chosen
-	if index + 1 < buildings.size():
-		select_building(buildings[index + 1])
-	else:
-		select_building(null)
+## Opens the Bouw list. If nothing was chosen yet, the first building is.
+func open_chooser() -> void:
+	if is_choosing:
+		return
+	is_choosing = true
+	if selected_building == null and not buildings.is_empty():
+		select_building(buildings[0])
+	choosing_changed.emit()
+
+
+## Closes the Bouw list and keeps what was chosen.
+func close_chooser() -> void:
+	if not is_choosing:
+		return
+	is_choosing = false
+	choosing_changed.emit()
+
+
+## Everything in the Bouw list: all the buildings, and "nothing" (null) at
+## the end, to stop building.
+func get_choices() -> Array[BuildingDefinition]:
+	var choices: Array[BuildingDefinition] = buildings.duplicate()
+	choices.append(null)
+	return choices
+
+
+## Picks the next choice in the list (step 1) or the one before (step -1).
+## Going past the end starts at the other end again.
+func choose_next_building(step: int = 1) -> void:
+	var choices := get_choices()
+	var index := choices.find(selected_building)
+	select_building(choices[posmod(index + step, choices.size())])
 
 
 ## Chooses what Zet puts down. null means nothing.

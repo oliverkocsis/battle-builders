@@ -69,9 +69,10 @@ radius = 52.0
 ; of its picture. With false, Godot centres the circle on the picture's
 ; top-left corner, and only about a quarter of the drawn button responds.
 ;
-; Three buttons at the top right: Pak collects (and takes down blocks you
-; built), Bouw chooses what to build, Zet puts it down. Sla and Rol come
-; back when there is something to fight.
+; Three buttons in a quarter circle at the bottom right, in reach of the
+; right thumb: Pak collects (and takes down blocks you built), Bouw opens
+; the list of things to build, Zet puts it down. The empty spot in the
+; corner is kept for the big Sla button, which comes back with fighting.
 ;
 ; The buttons use visibility_mode = 0 (always) on purpose. Their own
 ; touchscreen-only mode hides the button texture but not child nodes, which
@@ -105,19 +106,22 @@ action_down = &"move_down"
 visibility_mode = 0
 
 [node name="Buttons" type="Control" parent="."]
-anchors_preset = 1
+anchors_preset = 3
 anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
-offset_left = -376.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 120.0
+anchor_bottom = 1.0
+offset_left = -390.0
+offset_top = -360.0
+offset_right = -30.0
+offset_bottom = -30.0
 grow_horizontal = 0
+grow_vertical = 0
 mouse_filter = 2
 
 [node name="CollectButton" type="TouchScreenButton" parent="Buttons"]
 texture_filter = 1
-position = Vector2(0.0, 0.0)
+position = Vector2(210.0, 18.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_CollectButton")
@@ -139,7 +143,7 @@ text = "Pak"
 
 [node name="ChooseButton" type="TouchScreenButton" parent="Buttons"]
 texture_filter = 1
-position = Vector2(128.0, 0.0)
+position = Vector2(66.0, 60.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_ChooseButton")
@@ -161,7 +165,7 @@ text = "Bouw"
 
 [node name="PlaceButton" type="TouchScreenButton" parent="Buttons"]
 texture_filter = 1
-position = Vector2(256.0, 0.0)
+position = Vector2(34.0, 184.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_PlaceButton")

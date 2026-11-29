@@ -33,18 +33,20 @@ the keyboard on a computer, the joystick and buttons on a tablet.
 | | Keyboard | Tablet |
 | --- | --- | --- |
 | Walk | W A S D or arrow keys | Joystick, bottom left |
-| **Pak** — collect from a tree or rock, or take down a block you built | E | Pak, top right |
-| **Bouw** — choose what to build (press again for the next one) | B | Bouw, top right |
-| **Zet** — put the chosen block on the tile in front of you | Z | Zet, top right |
+| **Pak** — collect from a tree or rock, or take down a block you built | E | Pak, bottom right |
+| **Bouw** — open the list of things to build | Q, then A / D to pick, Q to close | Bouw, then tap a card |
+| **Zet** — put the chosen block on the tile in front of you | F | Zet, bottom right |
 
 Walk up to a tree or rock — it lights up — and press **Pak**. To build, press
-**Bouw** until the block you want shows at the top of the screen, walk to the
-spot and turn to face it: the tile in front of you lights up, green if you can
+**Bouw**: a list opens at the top of the screen. Pick a block with A and D (or
+the arrow keys), or tap it on a tablet, and close the list with **Bouw**. Walk
+to the spot and turn to face it: the tile in front of you lights up, green if you can
 build there and red with a cross if you can't. Press **Zet**. To take a block
 down again, face it and press **Pak**; you get all the materials back. You
 can't build on the village spawn point or at the entrance to the boss clearing.
 
-The game's text is in Dutch.
+On a computer, a card at the bottom right shows which key does what. The
+game's text is in Dutch.
 
 ---
 
@@ -77,8 +79,9 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 3. Press **F5** to run.
 
 Move with **W/A/S/D** or the arrow keys and hold **Shift** to sprint. **E**
-collects (or takes down a block you built), **B** chooses what to build and
-**Z** puts it down in front of the player.
+collects (or takes down a block you built), **Q** opens the list of things to
+build (A/D to pick) and **F** puts it down in front of the player. E, Q and F
+sit right next to W A S D, so one hand does everything.
 
 The on-screen touch controls only appear on a device with a touch screen. To
 see them on a computer, select the `TouchControls` node in `game.tscn` and set

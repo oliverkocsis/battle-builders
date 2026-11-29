@@ -3,18 +3,32 @@
 ## Wat er nu in het spel zit
 
 Je hebt geen muis nodig. Op de computer gebruik je het toetsenbord, op de
-tablet de joystick en drie knoppen rechtsboven.
+tablet de joystick en drie knoppen rechtsonder.
 
 | Wat | Toetsenbord | Tablet |
 | --- | --- | --- |
 | Lopen | W A S D of de pijltjes | Joystick linksonder |
 | **Pak** – verzamelen, of iets afbreken wat je zelf hebt gebouwd | E | Knop **Pak** |
-| **Bouw** – kiezen wat je gaat bouwen | B | Knop **Bouw** |
-| **Zet** – het gekozen blok neerzetten | Z | Knop **Zet** |
+| **Bouw** – het lijstje openen met wat je kunt bouwen | Q, dan A en D om te kiezen | Knop **Bouw**, dan tikken |
+| **Zet** – het gekozen blok neerzetten | F | Knop **Zet** |
 
-- Druk op **Bouw**. Bovenin zie je wat je hebt gekozen, en wat het kost:
-  "Houten muur · 2 hout". Druk nog eens voor de **stenen muur** (3 steen),
-  nog eens voor de **houten vloer** (1 hout), en nog eens voor **niets**.
+Op de computer staat rechtsonder een kaartje met welke toets wat doet.
+
+**Waarom E, Q en F?** Je linkerhand ligt op W A S D om te lopen. E, Q en F
+liggen daar vlak naast: je hoeft je hand niet te verplaatsen en niet te kijken.
+Zo doen veel computerspellen het. De spatiebalk en Shift houden we vrij voor
+rennen en, straks, rollen.
+
+- Druk op **Bouw**. Bovenin gaat een lijstje open met kaartjes: **houten
+  muur** (2 hout), **stenen muur** (3 steen), **houten vloer** (1 hout) en
+  **niets**. Het gekozen kaartje heeft een gele rand.
+  - Op de computer kies je met **A** en **D** (of de pijltjes links en
+    rechts). Druk weer op **Q** om het lijstje dicht te doen.
+  - Op de tablet tik je gewoon op het kaartje dat je wilt.
+  - Zolang het lijstje open is, blijf je stil staan. Loop je omhoog of
+    omlaag, dan gaat het lijstje vanzelf dicht.
+- Bovenin zie je daarna wat je hebt gekozen, en wat het kost:
+  "Houten muur · 2 hout".
 - Loop naar de plek waar je wilt bouwen en **draai je die kant op** (links,
   rechts, omhoog of omlaag). Het vakje **vóór** de speler licht op.
 - **Groen** betekent: hier mag je bouwen. **Rood met een kruis** betekent: hier
@@ -99,19 +113,33 @@ De wereld rekent in **pixels**, maar bouwen gaat per **vakje** van 32 bij 32
 pixels. `world_to_cell()` zet een plek in pixels om naar een vakje.
 `cell_to_world()` doet het omgekeerde en geeft het midden van een vakje.
 
-### Bouw: de volgende kiezen
+### Bouw: het lijstje
 
 ```gdscript
-var index := buildings.find(selected_building)  # -1 als er niets gekozen is
-if index + 1 < buildings.size():
-	select_building(buildings[index + 1])
-else:
-	select_building(null)
+func choose_next_building(step: int = 1) -> void:
+	var choices := get_choices()
+	var index := choices.find(selected_building)
+	select_building(choices[posmod(index + step, choices.size())])
 ```
 
-`buildings` is de lijst op de ConstructionController. `find` zoekt waar het
-gekozen blok in de lijst staat. Dan nemen we het volgende. Na het laatste blok
-komt `null`: dat betekent "niets".
+`get_choices()` geeft de lijst `buildings` van de ConstructionController, met
+`null` ("niets") erachter. `find` zoekt waar het gekozen blok staat. `step` is
+`1` voor rechts en `-1` voor links. `posmod` zorgt dat je na het laatste
+kaartje weer bij het eerste uitkomt, en andersom.
+
+De kaartjes zelf maakt `building_panel.gd`: voor elk blok in `buildings` één
+kaartje. Zet je een nieuw blok in de lijst, dan krijgt het vanzelf een kaartje.
+
+### Het toetsenkaartje
+
+`key_help.gd` vraagt aan de Input Map welke toets bij een actie hoort:
+
+```gdscript
+for event in InputMap.action_get_events(action):
+```
+
+Daarom hoef je het kaartje nooit zelf aan te passen. Geef je `interact` een
+andere toets, dan staat die er meteen op.
 
 ### Waar mik je op?
 
@@ -153,7 +181,13 @@ iets?" Dat heet een **shape query**. Welke dingen tellen, kies je bij
 `Walls Blocked By` op de ConstructionController: vinkjes voor `player`,
 `enemy` en `collectable`.
 
-### Gerepareerd: de tablet-knoppen
+### De tablet-knoppen
+
+De drie knoppen staan in een kwart cirkel rechtsonder, waar je duim ligt. Het
+lege plekje in de hoek is voor de grote **Sla**-knop, die terugkomt als er
+gevochten kan worden.
+
+### Gerepareerd: de tik-zone van de knoppen
 
 Bij het bouwen kwam een oude fout boven: de ronde tik-zone van elke knop lag op
 de **linkerbovenhoek** van het plaatje in plaats van in het midden. Maar een
@@ -165,39 +199,46 @@ kwart van elke getekende knop reageerde. Dat is nu verholpen met
 1. Open `scenes/main/game.tscn` en klik op **ConstructionController**. In de
    Inspector zie je de lijst `Buildings` (de volgorde van **Bouw**),
    `Buildable Ground` en `Walls Blocked By`.
-2. Open `scenes/world/village_map.tscn`. Klik op **ConstructionLayer**:
+2. Open `scenes/ui/key_help.tscn` en klik op **KeyHelp**. Bij `Rows` zie je
+   welke regels er op het toetsenkaartje staan.
+3. Open `scenes/world/village_map.tscn`. Klik op **ConstructionLayer**:
    onderin verschijnt het tegelpaneel met de muren en de vloer. Klik op
    **ProtectedZones**: de rode vierkanten zijn de vakjes waar je niet mag
    bouwen. Sleep ze ergens anders heen, of verander `Size In Tiles`.
-3. Open `scenes/player/player.tscn`, klik op **Player** en zoek
+4. Open `scenes/player/player.tscn`, klik op **Player** en zoek
    `Construction Range`.
-4. Open `scenes/ui/touch_controls.tscn`. Onder **Buttons** staan
+5. Open `scenes/ui/touch_controls.tscn`. Onder **Buttons** staan
    **CollectButton**, **ChooseButton** en **PlaceButton**. Bij elke knop zie je
    in de Inspector welke `Action` hij indrukt.
-5. Kijk in **Project > Project Settings > Input Map**: daar staan
-   `interact` (E), `choose_building` (B) en `place_building` (Z).
+6. Kijk in **Project > Project Settings > Input Map**: daar staan
+   `interact` (E), `choose_building` (Q) en `place_building` (F).
 
 ## Testen
 
 1. Druk op **F5** en verzamel wat hout bij een boom (**E**).
-2. Druk op **B**. Staat er bovenin "Houten muur · 2 hout"?
-3. Loop een stukje van het startpunt weg en draai je naar rechts. Licht het
+2. Kijk rechtsonder: staat daar het toetsenkaartje?
+3. Druk op **Q**. Gaat bovenin het lijstje open? Druk op **D** en **A**: loopt
+   de gele rand mee? Kies de houten muur en druk weer op **Q**.
+4. Loop een stukje van het startpunt weg en draai je naar rechts. Licht het
    vakje rechts van je groen op?
-4. Druk op **Z**. Staat er een houten muur? Ging je hout omlaag?
-5. Loop tegen de muur aan. Kom je erdoor?
-6. Kijk naar de muur (het vakje wordt oranje) en druk op **E**. Is hij weg en
+5. Druk op **F**. Staat er een houten muur? Ging je hout omlaag?
+6. Loop tegen de muur aan. Kom je erdoor?
+7. Kijk naar de muur (het vakje wordt oranje) en druk op **E**. Is hij weg en
    heb je je hout terug?
-7. Druk een paar keer op **B** tot er bovenin niets meer staat.
-8. Ga naast het startpunt in het dorp staan, kies weer iets en druk op **Z**.
+8. Open het lijstje, kies **Niets** en doe het dicht. Staat er bovenin niets
+   meer?
+9. Ga naast het startpunt in het dorp staan, kies weer iets en druk op **F**.
    Wat zegt het spel?
+10. Op de tablet: tik op **Bouw**, tik op een kaartje en tik op **Zet**.
 
 ## Drie experimenten
 
 1. **Goedkope stenen muur:** open `data/building_stone_wall.tres` en zet
    `cost_amount` op 1. Bouw een hele stenen burcht!
 2. **Andere toetsen:** ga naar **Project > Project Settings > Input Map** en
-   geef `place_building` een tweede toets, bijvoorbeeld **Enter**. Werkt het?
-   Op de tablet verandert er niets, want die knop drukt dezelfde actie in.
+   geef `place_building` een andere toets, bijvoorbeeld **Enter**. Werkt het?
+   Kijk ook naar het toetsenkaartje rechtsonder. Op de tablet verandert er
+   niets, want die knop drukt dezelfde actie in.
 3. **Bouwen op het water:** zet bij de ConstructionController in
    `Buildable Ground` het woord `water` erbij. Kun je nu een brug van vloeren
    over het meer leggen? Kun je eroverheen lopen? Waarom wel of niet? (Tip:

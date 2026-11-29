@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://bbmaingamescene"]
+[gd_scene load_steps=9 format=3 uid="uid://bbmaingamescene"]
 
 [ext_resource type="Script" path="res://scenes/main/game.gd" id="0_script"]
 [ext_resource type="PackedScene" uid="uid://bbvillagemap" path="res://scenes/world/village_map.tscn" id="1_map"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://ckh3jxlmhbhf" path="res://scenes/ui/resource_hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" uid="uid://bbconstructioncontroller" path="res://scenes/building/construction_controller.tscn" id="5_construction"]
 [ext_resource type="PackedScene" uid="uid://bbbuildingpanel" path="res://scenes/ui/building_panel.tscn" id="6_panel"]
+[ext_resource type="PackedScene" uid="uid://bbkeyhelp" path="res://scenes/ui/key_help.tscn" id="7_keys"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("0_script")
@@ -27,5 +28,9 @@ construction_layer = NodePath("../VillageMap/ConstructionLayer")
 player = NodePath("../Player")
 construction = NodePath("../ConstructionController")
 
-[node name="BuildingPanel" parent="." node_paths=PackedStringArray("construction") instance=ExtResource("6_panel")]
+[node name="BuildingPanel" parent="." node_paths=PackedStringArray("construction", "touch_controls") instance=ExtResource("6_panel")]
 construction = NodePath("../ConstructionController")
+touch_controls = NodePath("../TouchControls")
+
+[node name="KeyHelp" parent="." node_paths=PackedStringArray("touch_controls") instance=ExtResource("7_keys")]
+touch_controls = NodePath("../TouchControls")

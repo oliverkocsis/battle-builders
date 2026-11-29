@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://bbbuildingpanel"]
+[gd_scene load_steps=8 format=3 uid="uid://bbbuildingpanel"]
 
 [ext_resource type="Script" path="res://scenes/ui/building_panel.gd" id="1_script"]
 
@@ -18,9 +18,43 @@ font_size = 26
 outline_size = 6
 outline_color = Color(0, 0, 0, 0.6)
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+bg_color = Color(0, 0, 0, 0.35)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.25)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_chosen_card"]
+bg_color = Color(0.15, 0.12, 0, 0.55)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.85, 0.2, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font_size = 18
+outline_size = 5
+outline_color = Color(0, 0, 0, 0.6)
+
+; Panel shows what is chosen while the Bouw list is closed. Chooser is the
+; Bouw list itself; building_panel.gd puts a card in Cards for every
+; building in the ConstructionController's Buildings list.
 [node name="BuildingPanel" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_script")
+card_style = SubResource("StyleBox_card")
+chosen_card_style = SubResource("StyleBox_chosen_card")
 
 [node name="Panel" type="PanelContainer" parent="."]
 anchors_preset = 5
@@ -51,3 +85,29 @@ stretch_mode = 5
 layout_mode = 2
 text = "Houten muur · 2 hout"
 label_settings = SubResource("LabelSettings_name")
+
+[node name="Chooser" type="PanelContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 16.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="Column" type="VBoxContainer" parent="Chooser"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Cards" type="HBoxContainer" parent="Chooser/Column"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Hint" type="Label" parent="Chooser/Column"]
+layout_mode = 2
+text = "Kies met A en D · klaar met Q"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1

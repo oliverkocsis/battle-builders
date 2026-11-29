@@ -77,6 +77,10 @@ func _physics_process(delta: float) -> void:
 
 func _move(delta: float) -> void:
 	var direction := _read_movement_input()
+	# While the Bouw list is open, left and right choose what to build, so
+	# the player stands still.
+	if construction and construction.is_choosing:
+		direction = Vector2.ZERO
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else movement_speed
 
 	if direction != Vector2.ZERO:

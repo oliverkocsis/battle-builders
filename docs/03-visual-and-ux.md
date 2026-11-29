@@ -147,15 +147,17 @@ Do not display every inventory item or game statistic during normal gameplay.
 | Space              | Dodge                                                |
 | E                  | Interact, open or enter/exit vehicle; take down a block you built in front of the player |
 | 1–6                | Select quick-access item                             |
-| B                  | Choose the next block to build ("Bouw")              |
-| Z                  | Place the chosen block in front of the player ("Zet") |
+| Q                  | Open or close the block list ("Bouw"); A/D or arrows pick |
+| F                  | Place the chosen block in front of the player ("Zet") |
 | R                  | Rotate selected construction                         |
 | I                  | Open inventory                                       |
 | M                  | Open world map                                       |
-| Q                  | Activate special ability                             |
+| (to be decided)    | Activate special ability (Q is now Bouw)             |
 | Escape             | Pause or close menu                                  |
 
 Controls should be configurable. The game must use named input actions rather than hardcoded keyboard keys.
+
+*(Changed 2026-11-29 at the project owner's request: building uses E/Q/F next to W A S D so one hand moves and acts; Q opens a block list picked with A/D or by tapping a card. A key-help card shows the keys on desktop. Q was previously planned for the special ability, which needs another key when it arrives.)*
 
 #### **Touch controls (tablet)**
 
@@ -166,7 +168,7 @@ The touch interface is required for the first playable version, because the game
 | Left on-screen joystick     | Move                                                 |
 | Tap on the world            | Aim and use selected weapon or tool                  |
 | Right on-screen action keys | Attack, dodge, interact and special ability          |
-| Top-right buttons           | Pak (collect / take down), Bouw (choose block), Zet (place block) |
+| Bottom-right buttons        | Pak (collect / take down), Bouw (open block list, tap a card), Zet (place block), in a quarter circle |
 | Toolbar buttons             | Select quick-access item                             |
 | On-screen menu buttons      | Construction menu, inventory, map and pause          |
 | Two-finger tap              | Secondary equipment action                           |

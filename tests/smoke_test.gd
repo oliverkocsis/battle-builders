@@ -312,21 +312,58 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	var zones := game.get_tree().get_nodes_in_group("protected_zones")
 	check("the map has protected zones (%d)" % zones.size(), zones.size() >= 2)
 
-	print("\n--- building: Bouw chooses ---")
+	print("\n--- building: Bouw opens the list ---")
+	check("Bouw is Q, Zet is F, Pak is E",
+		KeyHelp.key_name("choose_building") == "Q" and KeyHelp.key_name("place_building") == "F"
+			and KeyHelp.key_name("interact") == "E")
 	check("nothing is chosen at the start", construction.selected_building == null)
 	check("the panel is hidden while nothing is chosen", not panel.panel.visible)
+	check("the list is closed at the start", not construction.is_choosing and not panel.chooser.visible)
 	await _send_action("choose_building")
-	check("Bouw chooses the wooden wall", construction.selected_building == wooden_wall)
-	check("the panel shows it ('%s')" % panel.label.text,
-		panel.panel.visible and panel.label.text == "Houten muur · 2 hout")
+	check("Bouw opens the list", construction.is_choosing and panel.chooser.visible)
+	check("the list has a card for each building and one for nothing (%d)" % panel.cards.get_child_count(),
+		panel.cards.get_child_count() == 4)
+	check("opening the list chooses the wooden wall", construction.selected_building == wooden_wall)
+	check("the hint explains the keys ('%s')" % panel.hint.text,
+		panel.hint.text == "Kies met A en D · klaar met Q")
 	check("protected zones show while something is chosen", zones[0].visible)
-	await _send_action("choose_building")
-	check("Bouw again chooses the stone wall", construction.selected_building == stone_wall)
-	await _send_action("choose_building")
-	check("and again the wooden floor", construction.selected_building == wooden_floor)
-	await _send_action("choose_building")
-	check("and again nothing", construction.selected_building == null and not panel.panel.visible)
+	await _send_action("move_right")
+	check("right chooses the stone wall", construction.selected_building == stone_wall)
+	await _send_action("move_right")
+	check("right again the wooden floor", construction.selected_building == wooden_floor)
+	await _send_action("move_right")
+	check("right again nothing", construction.selected_building == null)
 	check("protected zones hide again", not zones[0].visible)
+	await _send_action("move_right")
+	check("right again goes round to the wooden wall", construction.selected_building == wooden_wall)
+	await _send_action("move_left")
+	check("left goes back round to nothing", construction.selected_building == null)
+	await _send_action("move_left")
+	check("left again the wooden floor", construction.selected_building == wooden_floor)
+	var standing := player.global_position
+	await _drive(player, Vector2.RIGHT, 20)
+	check("the player stands still while the list is open",
+		player.global_position.distance_to(standing) < 1.0)
+	await _send_action("choose_building")
+	check("Bouw again closes the list and keeps the choice",
+		not construction.is_choosing and not panel.chooser.visible
+			and construction.selected_building == wooden_floor)
+	check("the panel shows it ('%s')" % panel.label.text,
+		panel.panel.visible and panel.label.text == "Houten vloer · 1 hout")
+
+	await _send_action("choose_building")
+	panel._cards[1].pressed.emit()
+	await _next_frame()
+	check("tapping a card chooses it and closes the list",
+		construction.selected_building == stone_wall and not construction.is_choosing)
+	await _send_action("choose_building")
+	await _drive(player, Vector2.UP, 3)
+	await _next_frame()
+	check("walking up closes the list", not construction.is_choosing)
+	await _send_action("choose_building")
+	await _send_action("place_building")
+	check("Zet closes the list too", not construction.is_choosing)
+	construction.select_building(null)
 
 	print("\n--- building: aiming ---")
 	inventory.clear()
@@ -487,8 +524,31 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		check("the %s button presses '%s' and says '%s'" % [button_name, expected[button_name][0], expected[button_name][1]],
 			button.action == expected[button_name][0] and label.text == expected[button_name][1])
 	var buttons_area: Control = touch.get_node("Buttons")
-	check("the buttons sit at the top right",
-		buttons_area.anchor_left == 1.0 and buttons_area.anchor_top == 0.0)
+	check("the buttons sit at the bottom right",
+		buttons_area.anchor_left == 1.0 and buttons_area.anchor_top == 1.0)
+	# The three buttons stand on a quarter circle around the corner spot
+	# kept for the big Sla button.
+	var corner_spot := Vector2(228, 212)
+	var on_arc := true
+	for button_name in expected:
+		var button: TouchScreenButton = touch.get_node("Buttons/" + button_name)
+		var middle := button.position + button.texture_normal.get_size() / 2.0
+		var distance := middle.distance_to(corner_spot)
+		on_arc = on_arc and distance > 135.0 and distance < 155.0 \
+			and middle.x <= corner_spot.x + 40.0 and middle.y <= corner_spot.y + 30.0
+	check("in a quarter circle", on_arc)
+
+	print("\n--- building: key help ---")
+	var key_help: KeyHelp = game.get_node("KeyHelp")
+	check("the key help lists five rows (%d)" % key_help.list.get_child_count(),
+		key_help.list.get_child_count() == 5)
+	check("without touch the key help shows", key_help.visible == not touch.is_showing())
+	touch._set_shown(true)
+	check("with the touch controls showing the key help hides", not key_help.visible)
+	check("and the list says to tap ('%s')" % panel.hint.text,
+		panel.hint.text == "Tik op wat je wilt bouwen")
+	touch._set_shown(false)
+	check("a key press brings it back", key_help.visible)
 
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

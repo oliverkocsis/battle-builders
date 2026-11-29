@@ -141,7 +141,7 @@ Two simple attacks plus the ability to summon smaller slimes. The ground attack 
 - Walls block movement and eligible projectiles.
 - Player-built constructions can be dismantled to recover materials.
 - The player must not be able to trap themselves permanently.
-- Building happens next to the player, never at a distance, and needs no mouse or screen taps. **Bouw** (B) chooses what to build, stepping through the blocks and then back to nothing. The player walks to the spot and faces it (left, right, up or down); the tile in front is highlighted. **Zet** (Z) puts the chosen block down there. **Pak** (E, the collect button) on a block the player built takes it down and refunds it; there is no separate take-down choice. *(Changed 2026-11-29 at the project owner's request; previously "tap on the world / left mouse button to place building", which was too hard to control.)*
+- Building happens next to the player, never at a distance, and needs no mouse or screen taps. **Bouw** (Q) opens a list of the blocks plus "nothing"; on a keyboard left/right picks and Bouw closes the list (walking up or down, or Zet, also closes it), on a tablet the player taps a card. The player stands still while the list is open. The player walks to the spot and faces it (left, right, up or down); the tile in front is highlighted. **Zet** (F) puts the chosen block down there. **Pak** (E, the collect button) on a block the player built takes it down and refunds it; there is no separate take-down choice. *(Changed 2026-11-29 at the project owner's request; previously "tap on the world / left mouse button to place building", which was too hard to control. Bouw changed from "press to step to the next block" to the list later the same day.)*
 
 ### Defeat
 
@@ -185,7 +185,7 @@ The map must remain editable visually in the Godot Editor. Do not generate it fr
 
 Both schemes drive the same named `InputMap` actions. Detect the input method and show on-screen controls only on touch devices.
 
-*(Changed 2026-11-29 at the project owner's request: the game is played with the keyboard on desktop and the joystick plus buttons on a tablet — no mouse and no tapping on the world. For V0.1 so far the controls are move, **Pak** (collect / take down), **Bouw** (choose block) and **Zet** (place), with the three buttons at the top right of the tablet screen. Combat controls are added with combat. The tables below still list the long-term controls; where they mention the mouse or tapping the world, that is superseded for now.)*
+*(Changed 2026-11-29 at the project owner's request: the game is played with the keyboard on desktop and the joystick plus buttons on a tablet — no mouse and no tapping on the world. For V0.1 so far the controls are move, **Pak** (collect / take down), **Bouw** (choose block) and **Zet** (place), with the three buttons in a quarter circle at the bottom right of the tablet screen (the corner spot is kept for the large attack button). On desktop a key-help card at the bottom right lists the keys, read from the Input Map. The building keys are E/Q/F, next to W A S D, so one hand moves and acts; Space and Shift stay for dodge and sprint. Combat controls are added with combat. The tables below still list the long-term controls; where they mention the mouse or tapping the world, that is superseded for now.)*
 
 ### Touch (primary — tablet)
 
@@ -193,7 +193,7 @@ Both schemes drive the same named `InputMap` actions. Detect the input method an
 | ----- | ------ |
 | Left on-screen joystick | Move |
 | Tap on the world | Aim and use selected weapon or tool (not building — see construction rules) |
-| Top-right buttons **Pak / Bouw / Zet** | Collect or take down / choose block / place block |
+| Bottom-right buttons **Pak / Bouw / Zet** | Collect or take down / open the block list (tap a card to choose) / place block |
 | Right on-screen action buttons | Attack, dodge (added with combat) |
 | Toolbar buttons | Select quick-access item |
 | On-screen menu buttons | Construction menu, inventory, pause |
@@ -213,8 +213,8 @@ Touch targets must be large enough for a child's fingers.
 | Space | Dodge |
 | E | Interact / Pak: collect, or take down a block you built in front of the player |
 | 1–6 | Select quick-access item |
-| B | Bouw: choose the next block to build |
-| Z | Zet: place the chosen block in front of the player |
+| Q | Bouw: open or close the block list (A/D or arrows pick while it is open) |
+| F | Zet: place the chosen block in front of the player |
 | R | Rotate selected construction |
 | I | Inventory |
 | Escape | Pause |
