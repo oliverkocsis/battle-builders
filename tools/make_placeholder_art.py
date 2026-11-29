@@ -121,3 +121,35 @@ d.rectangle([60, 40, 68, 74], fill=(122, 86, 54))  # hammer handle
 d.rounded_rectangle([38, 22, 90, 44], radius=5, fill=(196, 200, 208))
 icon.save(os.path.join(PROJECT, "icon.png"))
 print("icon written")
+
+# ------------------------------------------------------- touch controls
+# Drawn at 4x and scaled down, so the circles have smooth edges even
+# though the rest of the game is pixel art.
+UI = os.path.join(ROOT, "ui")
+os.makedirs(UI, exist_ok=True)
+SS = 4
+
+
+def circle(size, fill, outline=None, width=0, name=""):
+    """A soft round UI piece, supersampled so the edge is not jagged."""
+    big = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(big)
+    inset = SS
+    dd.ellipse([inset, inset, size * SS - inset, size * SS - inset],
+               fill=fill, outline=outline, width=width * SS)
+    small = big.resize((size, size), Image.LANCZOS)
+    small.save(os.path.join(UI, name))
+
+
+# The joystick itself needs no artwork: Godot's VirtualJoystick node is
+# drawn from four StyleBoxes, which are set on the node in
+# scenes/ui/touch_controls.tscn.
+
+# Action buttons. Two sizes: a big primary one and smaller secondary ones.
+circle(132, (255, 255, 255, 70), (255, 255, 255, 170), 3, "button_large.png")
+circle(104, (255, 255, 255, 60), (255, 255, 255, 150), 3, "button_small.png")
+# The pressed state is brighter, so a child can see the tap register.
+circle(132, (255, 255, 255, 140), (255, 255, 255, 230), 3, "button_large_pressed.png")
+circle(104, (255, 255, 255, 130), (255, 255, 255, 220), 3, "button_small_pressed.png")
+
+print("touch control art written")

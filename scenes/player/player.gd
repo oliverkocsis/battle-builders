@@ -45,8 +45,16 @@ func _physics_process(delta: float) -> void:
 ## Turns the four movement actions into a single direction vector.
 ## Holding two keys at once gives a diagonal, and normalizing keeps diagonal
 ## movement the same speed as straight movement.
+##
+## The last argument is the dead zone, and it is deliberately 0. The
+## on-screen joystick already applies its own dead zone before it presses
+## these actions, so applying another one here would squash the result a
+## second time: pushing the stick halfway would move the player at about a
+## third of full speed instead of half. A keyboard key is always full
+## strength, so this changes nothing for keyboard play.
 func _read_movement_input() -> Vector2:
-	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var direction := Input.get_vector(
+		"move_left", "move_right", "move_up", "move_down", 0.0)
 	if direction.length() > 1.0:
 		direction = direction.normalized()
 	return direction

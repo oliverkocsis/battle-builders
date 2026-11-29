@@ -121,6 +121,81 @@ func _initialize() -> void:
 	check("movement_speed is exported and 150", player.movement_speed == 150.0)
 	check("sprint_speed is exported and 225", player.sprint_speed == 225.0)
 
+	print("\n--- touch controls ---")
+	var touch: CanvasLayer = game.get_node("TouchControls")
+	var joystick: VirtualJoystick = touch.get_node("Joystick")
+	var buttons: Control = touch.get_node("Buttons")
+
+	check("the joystick drives the movement actions",
+		joystick.action_left == &"move_left"
+			and joystick.action_right == &"move_right"
+			and joystick.action_up == &"move_up"
+			and joystick.action_down == &"move_down")
+	check("the joystick has a dead zone", joystick.deadzone_ratio > 0.0)
+
+	# Every button must press a real action, or a tap would do nothing.
+	var button_count := 0
+	for child in buttons.get_children():
+		if child is TouchScreenButton:
+			button_count += 1
+			check("button '%s' uses a real action ('%s')" % [child.name, child.action],
+				child.action != "" and InputMap.has_action(child.action))
+			# The buttons stay on "always" and the CanvasLayer hides the
+			# whole overlay instead. Their own touchscreen-only mode hides
+			# the texture but not child labels, which left words floating
+			# over the game on a desktop.
+			check("button '%s' leaves visibility to the overlay" % child.name,
+				child.visibility_mode == TouchScreenButton.VISIBILITY_ALWAYS)
+			# The build brief asks for targets big enough for a child.
+			var shape: CircleShape2D = child.shape
+			check("button '%s' is big enough to tap (%d px across)"
+					% [child.name, int(shape.radius * 2.0)],
+				shape.radius * 2.0 >= 100.0)
+	check("there are action buttons (%d)" % button_count, button_count >= 3)
+
+	print("\n--- the joystick actually moves the player ---")
+	# Press the actions the joystick presses, at half strength, and check
+	# the player moves at about half speed. This is what makes the stick
+	# analogue rather than on/off.
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	Input.action_press("move_right", 0.5)
+	for i in 60:
+		await physics_frame
+	var half_speed: float = player.velocity.length()
+	Input.action_release("move_right")
+	check("a half-pushed stick gives about half speed (%.1f px/s)" % half_speed,
+		absf(half_speed - player.movement_speed * 0.5) < 2.0)
+
+	print("\n--- showing and hiding ---")
+	# A device with no touch screen must get no overlay at all. This was a
+	# real bug: _set_shown() ignored a value matching its default, so the
+	# layer stayed visible on desktop.
+	var fresh: TouchControls = load("res://scenes/ui/touch_controls.tscn").instantiate()
+	fresh.start_mode = TouchControls.StartMode.ALWAYS_HIDE
+	root.add_child(fresh)
+	await process_frame
+	check("a hidden overlay really is hidden on startup", not fresh.visible)
+	var stray_labels := 0
+	for b in fresh.get_node("Buttons").get_children():
+		for sub in b.get_children():
+			if sub is Label and sub.is_visible_in_tree():
+				stray_labels += 1
+	check("no button labels are left showing (%d)" % stray_labels, stray_labels == 0)
+	fresh.queue_free()
+
+	check("controls can be forced visible for testing",
+		touch.start_mode == TouchControls.StartMode.AUTOMATIC
+			or touch.start_mode == TouchControls.StartMode.ALWAYS_SHOW)
+	touch._set_shown(true)
+	check("controls become visible when touched", touch.visible)
+	# A key press means a keyboard is in use, so they should disappear.
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_W
+	key.pressed = true
+	touch._input(key)
+	check("controls hide again when a key is pressed", not touch.visible)
+
 	print("\n--- input actions ---")
 	for action in ["move_up", "move_down", "move_left", "move_right", "sprint",
 			"dodge", "interact", "primary_action", "secondary_action",

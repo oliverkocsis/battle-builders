@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, web export and GitHub Pages deployment — is built. Gameplay (gathering, building, digging, combat, the Slime King, saving) is next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built. Gameplay (gathering, building, digging, combat, the Slime King, saving) is next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
 
 ---
 
@@ -27,6 +27,10 @@ The game is playable in any modern browser — no installation, no account:
 It is designed for tablets, and also works with keyboard and mouse on a computer.
 
 Right now you can walk around the village, the forest, the rocky area and the boss clearing. The things to fight and build with are still being added.
+
+On a tablet, drag anywhere in the bottom-left corner to walk — the joystick
+appears under your thumb. The buttons on the right are wired up and ready for
+the actions that come with the next tasks.
 
 ---
 
@@ -60,6 +64,10 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 
 Move with **W/A/S/D** or the arrow keys, and hold **Shift** to sprint.
 
+The on-screen touch controls only appear on a device with a touch screen. To
+see them on a computer, select the `TouchControls` node in `game.tscn` and set
+**Start Mode** to **Always Show** in the Inspector.
+
 ### Running the tests
 
 A headless smoke test checks that the player moves, that solid tiles and trees
@@ -74,7 +82,9 @@ workflow runs it on every push.
 
 ### Web export
 
-The game ships as a Godot Web (HTML5) export:
+The game ships as a Godot Web (HTML5) export. **Web is the only target for
+now** — desktop and app-store builds come later, so do not add export presets
+for them yet.
 
 - Use the **Compatibility** renderer (required for WebGL 2 in tablet browsers). This is already set in the project settings.
 - Keep the export **non-threaded** — GitHub Pages cannot serve the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers a threaded build requires. The `Web` preset in `export_presets.cfg` has `thread_support` off.
@@ -105,7 +115,7 @@ Test on a real tablet, not only in a desktop browser. The web export is slower t
 
 ### Conventions
 
-- Named `InputMap` actions, never hardcoded keys — touch and keyboard map to the same actions.
+- Named `InputMap` actions, never hardcoded keys — touch and keyboard map to the same actions. The on-screen joystick and buttons press those same actions, so gameplay code never needs to know which input is in use.
 - Gameplay values exposed through the Inspector so the designer can change them.
 - Each major game object is a reusable scene.
 - Gameplay logic stays independent of artwork.
