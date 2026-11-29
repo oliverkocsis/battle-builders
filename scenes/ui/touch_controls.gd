@@ -34,6 +34,9 @@ signal visibility_switched(shown: bool)
 
 var _shown: bool = false
 
+@onready var joystick: Control = $Joystick
+@onready var buttons: Control = $Buttons
+
 
 func _ready() -> void:
 	# The controls must keep working while the game is paused, otherwise a
@@ -80,3 +83,26 @@ func _set_shown(value: bool) -> void:
 ## True while the on-screen controls are showing.
 func is_showing() -> bool:
 	return _shown
+
+
+## True if a point on the screen is on the joystick or one of the buttons.
+##
+## These controls do not stop a touch from also reaching the game world
+## underneath them, so anything that reacts to taps on the world (like
+## building) asks this first. Otherwise pressing "Pak" could also build a
+## wall under your thumb.
+func is_screen_point_on_controls(screen_point: Vector2) -> bool:
+	if not _shown:
+		return false
+	if joystick.get_global_rect().has_point(screen_point):
+		return true
+	for child in buttons.get_children():
+		var button := child as TouchScreenButton
+		if button == null or button.texture_normal == null:
+			continue
+		# The square around the round button: a little generous at the
+		# corners, which is better than a near miss building something.
+		var area := Rect2(button.global_position, button.texture_normal.get_size())
+		if area.has_point(screen_point):
+			return true
+	return false

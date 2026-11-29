@@ -90,6 +90,20 @@ func has_room_for(material: ResourceType) -> bool:
 	return false
 
 
+## True if this many of a material would all fit, for example when taking
+## a wall down gives its materials back.
+func can_fit(material: ResourceType, amount: int) -> bool:
+	var space: int = 0
+	for slot in slots:
+		if slot.is_empty():
+			space += material.stack_limit
+		elif slot.resource_type == material:
+			space += material.stack_limit - slot.quantity
+		if space >= amount:
+			return true
+	return space >= amount
+
+
 ## Adds coins. Coins never run out of room.
 func add_coins(amount: int) -> void:
 	if amount > 0:

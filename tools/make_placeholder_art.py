@@ -197,3 +197,55 @@ icon16("icon_soil.png", draw_soil)
 icon16("icon_coin.png", draw_coin)
 
 print("resource icons written")
+
+# ------------------------------------------------------ construction tiles
+# One row of 32x32 tiles the player can build. Column order matters: each
+# BuildingDefinition in data/ points at its tile by atlas coordinate.
+#   0 wooden wall   1 stone wall   2 wooden floor
+# Walls have a lighter top face so they read as standing up; the floor is
+# flat and has no outline, so it reads as lying on the ground.
+build = Image.new("RGBA", (TILE * 3, TILE), (0, 0, 0, 0))
+d = ImageDraw.Draw(build)
+
+# Wooden wall: vertical planks under a lighter top.
+x0 = 0
+d.rectangle([x0, 0, x0 + 31, 31], fill=(120, 82, 48))
+for px in range(x0 + 1, x0 + 31, 8):
+    d.rectangle([px, 9, px + 6, 30], fill=(142, 100, 60))
+    d.point((px + 3, 14), fill=(96, 64, 38))   # nail
+    d.point((px + 3, 25), fill=(96, 64, 38))
+d.rectangle([x0 + 1, 1, x0 + 30, 8], fill=(178, 132, 82))
+d.rectangle([x0, 0, x0 + 31, 31], outline=(72, 48, 28))
+
+# Stone wall: staggered bricks under a lighter top.
+x0 = TILE
+d.rectangle([x0, 0, x0 + 31, 31], fill=(92, 96, 104))       # mortar
+for row, y in enumerate(range(10, 31, 7)):
+    offset = 0 if row % 2 == 0 else 5
+    for bx in range(x0 + 1 - offset, x0 + 31, 10):
+        left = max(bx, x0 + 1)
+        right = min(bx + 8, x0 + 30)
+        if right > left:
+            d.rectangle([left, y, right, y + 5], fill=(146, 150, 158))
+d.rectangle([x0 + 1, 1, x0 + 30, 8], fill=(184, 188, 196))
+d.rectangle([x0, 0, x0 + 31, 31], outline=(64, 66, 74))
+
+# Wooden floor: light horizontal boards with seams.
+x0 = TILE * 2
+d.rectangle([x0, 0, x0 + 31, 31], fill=(196, 156, 104))
+for y in range(7, 32, 8):
+    d.line([(x0, y), (x0 + 31, y)], fill=(160, 120, 76))
+for i, y in enumerate(range(0, 32, 8)):
+    seam = x0 + (10 if i % 2 == 0 else 22)
+    d.line([(seam, y), (seam, y + 6)], fill=(160, 120, 76))
+build.save(os.path.join(ROOT, "environments", "construction_tiles.png"))
+
+# Dismantle icon for the building menu: a little hammer.
+hammer = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+d = ImageDraw.Draw(hammer)
+d.polygon([(13, 12), (17, 12), (23, 29), (19, 30)], fill=(150, 104, 62))   # handle
+d.rounded_rectangle([5, 4, 25, 13], radius=2, fill=(176, 180, 188))       # head
+d.rectangle([5, 4, 10, 13], fill=(150, 154, 162))
+hammer.save(os.path.join(UI, "icon_dismantle.png"))
+
+print("construction art written")

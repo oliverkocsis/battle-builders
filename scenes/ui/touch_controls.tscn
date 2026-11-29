@@ -70,6 +70,10 @@ radius = 52.0
 [sub_resource type="CircleShape2D" id="Shape_CancelButton"]
 radius = 52.0
 
+; shape_centered = true puts each button's round touch area in the middle
+; of its picture. With false, Godot centres the circle on the picture's
+; top-left corner, and only about a quarter of the drawn button responds.
+;
 ; The buttons use visibility_mode = 0 (always) on purpose. Their own
 ; touchscreen-only mode hides the button texture but not child nodes, which
 ; left the labels floating over the game. The script on this CanvasLayer
@@ -121,7 +125,7 @@ position = Vector2(162.0, 146.0)
 texture_normal = ExtResource("3_btn_l")
 texture_pressed = ExtResource("4_btn_lp")
 shape = SubResource("Shape_AttackButton")
-shape_centered = false
+shape_centered = true
 action = "primary_action"
 visibility_mode = 0
 
@@ -143,7 +147,7 @@ position = Vector2(34.0, 184.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_DodgeButton")
-shape_centered = false
+shape_centered = true
 action = "dodge"
 visibility_mode = 0
 
@@ -165,7 +169,7 @@ position = Vector2(210.0, 18.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_InteractButton")
-shape_centered = false
+shape_centered = true
 action = "interact"
 visibility_mode = 0
 
@@ -188,7 +192,7 @@ position = Vector2(66.0, 60.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
 shape = SubResource("Shape_CancelButton")
-shape_centered = false
+shape_centered = true
 action = "secondary_action"
 visibility_mode = 0
 

@@ -3,10 +3,14 @@ extends CanvasLayer
 
 ## Shows the player's materials and coins in the top-left corner, and a
 ## short message in the middle of the screen when something happens —
-## "+1 Wood" after collecting, or a warning when the backpack is full.
+## "+1 Wood" after collecting, a warning when the backpack is full, or why
+## something cannot be built.
 
 ## The player whose backpack is shown. Set in the Inspector of game.tscn.
 @export var player: Player
+
+## When building is not allowed, its message is shown here. Optional.
+@export var construction: ConstructionController
 
 @export var wood_resource: ResourceType
 @export var stone_resource: ResourceType
@@ -35,6 +39,8 @@ func _ready() -> void:
 	player.inventory.inventory_changed.connect(_update_display)
 	player.collected.connect(_on_player_collected)
 	player.inventory_full.connect(_on_inventory_full)
+	if construction:
+		construction.action_refused.connect(show_message)
 	_update_display()
 
 

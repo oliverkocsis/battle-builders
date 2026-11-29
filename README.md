@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, and you can collect wood and stone into a backpack. Building, digging, combat, the Slime King and saving are next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Digging, combat, the Slime King and saving are next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
 
 ---
 
@@ -26,12 +26,15 @@ The game is playable in any modern browser — no installation, no account:
 
 It is designed for tablets, and also works with keyboard and mouse on a computer.
 
-Right now you can walk around the village, the forest, the rocky area and the boss clearing, and collect wood from trees and stone from rocks. Walk up to one — it lights up — and press **Interact**. The things to fight and build with are still being added.
+Right now you can walk around the village, the forest, the rocky area and the boss clearing, and collect wood from trees and stone from rocks. Walk up to one — it lights up — and press **Interact**.
+
+Press **Build** in the top-right corner to build with what you collected. Pick a wooden wall, a stone wall or a wooden floor, then tap (or click) a tile near the player: green means you can build there, red with a cross means you can't. **Take down** removes something you built and gives all the materials back. You can't build on the village spawn point or at the entrance to the boss clearing. Monsters to fight are still being added.
 
 On a tablet, drag anywhere in the bottom-left corner to walk — the joystick
 appears under your thumb. The **Pak** button collects from the tree or rock
-that is lit up. The other buttons are wired up and ready for the actions that
-come with the next tasks.
+that is lit up. While building, tap a tile to build on it; the square in front
+of the player shows what you are aiming at. **Stop**, or a two-finger tap,
+stops building. **Sla** and **Rol** are wired up for combat, which comes next.
 
 ---
 
@@ -64,7 +67,9 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 3. Press **F5** to run.
 
 Move with **W/A/S/D** or the arrow keys, hold **Shift** to sprint, and press
-**E** to collect from the tree or rock that is lit up.
+**E** to collect from the tree or rock that is lit up. Press **B** to start or
+stop building, aim with the mouse, **left-click** to build and **right-click**
+to stop.
 
 The on-screen touch controls only appear on a device with a touch screen. To
 see them on a computer, select the `TouchControls` node in `game.tscn` and set
@@ -74,8 +79,10 @@ see them on a computer, select the `TouchControls` node in `game.tscn` and set
 
 A headless smoke test checks that the player moves, that solid tiles and trees
 block movement, that the camera follows, that the input actions exist, that the
-backpack stacks and pays out materials correctly, and that collecting only
-happens when Interact is pressed:
+backpack stacks and pays out materials correctly, that collecting only
+happens when Interact is pressed, and that building follows every rule —
+range, cost, protected spawn, no walls on trees or players, walls block
+movement, taking down refunds, and a player walled in can always get out:
 
 ```sh
 godot --headless --path . --script tests/smoke_test.gd

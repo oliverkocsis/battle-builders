@@ -24,6 +24,10 @@ extends CharacterBody2D
 ## How close the player must be to collect from something, in pixels.
 @export var interaction_range: float = 64.0
 
+## How far away the player can build or take something down, in pixels.
+## Measured from the player to the middle of the tile.
+@export var construction_range: float = 96.0
+
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interaction_area: Area2D = $InteractionArea
 @onready var interaction_shape: CollisionShape2D = $InteractionArea/CollisionShape2D
