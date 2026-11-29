@@ -1,0 +1,114 @@
+# Battle Builders
+
+*Bouw je eigen wereld, ontdek nieuwe gebieden, vecht samen met vrienden en versla gigantische monsters.*
+
+A child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars. Explore, gather, build, dig and fight — and reshape the battlefield while the fight is happening.
+
+Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
+
+> **Status:** pre-development. The specification is complete and the first playable version has not been built yet.
+
+---
+
+## About this project
+
+Battle Builders was designed by **Aron, Samuel and Ole**. It is both a game and an educational project: the game is built with AI assistance, but it is deliberately kept visually editable and understandable in the Godot Editor so they can open any object, change how it works, and see what happens.
+
+That goal shapes the whole codebase. Gameplay values are exposed in the Inspector rather than buried in code, game objects are reusable scenes, and levels are edited visually instead of generated.
+
+---
+
+## Play
+
+Once the first version is deployed, the game will be playable in any modern browser — no installation, no account:
+
+**https://&lt;username&gt;.github.io/battle-builders/**
+
+<!-- Replace with the real GitHub Pages URL after BB-001b. -->
+
+It is designed for tablets, and also works with keyboard and mouse on a computer.
+
+---
+
+## Documentation
+
+| Document | Contents |
+| -------- | -------- |
+| **[V0.1 Build Brief](docs/V01-BUILD-BRIEF.md)** | **The active work order.** Scope, balancing values, backlog, definition of done. Self-contained. |
+| [Documentation index](docs/README.md) | All design and technical documentation. |
+| [Het gameconcept](docs/01-concept.md) | The concept in Dutch, for the game designer. |
+| [AGENTS.md](AGENTS.md) | Working agreement for the AI developer. |
+
+If you are implementing something, read the **V0.1 Build Brief**. The other documents describe the complete long-term game — multiplayer, vehicles, machines, multiple regions — almost none of which belongs in the first version.
+
+---
+
+## Development
+
+### Requirements
+
+- [Godot 4](https://godotengine.org/download) — one stable version for the whole project, recorded here once chosen
+- Godot **export templates** for the Web (HTML5) target
+- Git
+
+### Running locally
+
+1. Clone the repository.
+2. Open the project in the Godot Editor.
+3. Press **F5** to run.
+
+### Web export
+
+The game ships as a Godot Web (HTML5) export:
+
+- Use the **Compatibility** renderer (required for WebGL 2 in tablet browsers).
+- Keep the export **non-threaded** — GitHub Pages cannot serve the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers a threaded build requires.
+- Deployment is handled by GitHub Actions on push to the main branch. Do not commit build output to the source branch.
+
+Test on a real tablet, not only in a desktop browser. The web export is slower than a native build.
+
+### Conventions
+
+- Named `InputMap` actions, never hardcoded keys — touch and keyboard map to the same actions.
+- Gameplay values exposed through the Inspector so the designer can change them.
+- Each major game object is a reusable scene.
+- Gameplay logic stays independent of artwork.
+- One task at a time, and the game stays playable after each one.
+
+---
+
+## Credits
+
+**Game design:** Aron, Samuel and Ole — the world, the monsters, the rules and the ideas.
+
+**Development:** Oliver Kocsis, with AI assistance.
+
+Imported artwork and sound are credited in the [Asset Register](docs/ASSET-REGISTER.md) and in the game's credits screen.
+
+## Contributing
+
+This is a family learning project rather than a product, so development follows the roadmap in `docs/` closely and the scope of each version is kept deliberately tight.
+
+If you want to build on it, forking is very welcome — that is what the MIT license is for.
+
+---
+
+## License
+
+### Code
+
+Licensed under the [MIT License](LICENSE) — © 2026 Oliver Kocsis, Aron, Samuel and Ole.
+
+### Game assets
+
+**The MIT license covers the source code only.** Imported graphics, sounds and fonts keep the licenses of their original creators.
+
+Every imported asset must carry a license permitting public redistribution, and is recorded with its source, creator and license in the [Asset Register](docs/ASSET-REGISTER.md). Required attributions appear in the game's credits.
+
+If you fork this project, check the [Asset Register](docs/ASSET-REGISTER.md) before redistributing — individual assets may carry attribution or share-alike obligations that MIT does not.
+
+---
+
+## Privacy
+
+Battle Builders collects nothing. No accounts, no analytics, no advertising, no tracking, no personal data. Saved games live in the player's own browser storage and are never transmitted anywhere.
