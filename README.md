@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** pre-development. The specification is complete and the first playable version has not been built yet.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, web export and GitHub Pages deployment — is built. Gameplay (gathering, building, digging, combat, the Slime King, saving) is next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
 
 ---
 
@@ -20,13 +20,13 @@ That goal shapes the whole codebase. Gameplay values are exposed in the Inspecto
 
 ## Play
 
-Once the first version is deployed, the game will be playable in any modern browser — no installation, no account:
+The game is playable in any modern browser — no installation, no account:
 
-**https://&lt;username&gt;.github.io/battle-builders/**
-
-<!-- Replace with the real GitHub Pages URL after BB-001b. -->
+**https://oliverkocsis.github.io/battle-builders/**
 
 It is designed for tablets, and also works with keyboard and mouse on a computer.
+
+Right now you can walk around the village, the forest, the rocky area and the boss clearing. The things to fight and build with are still being added.
 
 ---
 
@@ -47,9 +47,10 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 
 ### Requirements
 
-- [Godot 4](https://godotengine.org/download) — one stable version for the whole project, recorded here once chosen
-- Godot **export templates** for the Web (HTML5) target
+- **[Godot 4.7.2](https://godotengine.org/download)** — the version this project is built and tested with. Do not upgrade mid-project; the build brief asks for one engine version throughout.
+- Godot **export templates** for 4.7.2, for the Web (HTML5) target
 - Git
+- Python 3 with [Pillow](https://pypi.org/project/pillow/), only if you want to regenerate the placeholder artwork
 
 ### Running locally
 
@@ -57,13 +58,48 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 2. Open the project in the Godot Editor.
 3. Press **F5** to run.
 
+Move with **W/A/S/D** or the arrow keys, and hold **Shift** to sprint.
+
+### Running the tests
+
+A headless smoke test checks that the player moves, that solid tiles and trees
+block movement, that the camera follows, and that the input actions exist:
+
+```sh
+godot --headless --path . --script tests/smoke_test.gd
+```
+
+It prints a line per check and exits non-zero if any fail. The deployment
+workflow runs it on every push.
+
 ### Web export
 
 The game ships as a Godot Web (HTML5) export:
 
-- Use the **Compatibility** renderer (required for WebGL 2 in tablet browsers).
-- Keep the export **non-threaded** — GitHub Pages cannot serve the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers a threaded build requires.
+- Use the **Compatibility** renderer (required for WebGL 2 in tablet browsers). This is already set in the project settings.
+- Keep the export **non-threaded** — GitHub Pages cannot serve the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers a threaded build requires. The `Web` preset in `export_presets.cfg` has `thread_support` off.
+- Leave **VRAM texture compression off**. Turning it on makes the export fail unless every texture is reimported for ETC2/ASTC.
 - Deployment is handled by GitHub Actions on push to the main branch. Do not commit build output to the source branch.
+
+To export by hand:
+
+```sh
+mkdir -p build/web
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+The build cannot be opened as a local file — browsers block the WebAssembly
+it needs. Serve it over HTTP instead:
+
+```sh
+cd build/web && python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+The raw export is about 38 MB, nearly all of it the Godot engine's `.wasm`.
+GitHub Pages serves it gzipped, so the real download is roughly **10 MB** —
+within the 25 MB budget in the build brief.
 
 Test on a real tablet, not only in a desktop browser. The web export is slower than a native build.
 

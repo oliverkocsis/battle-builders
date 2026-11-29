@@ -12,7 +12,13 @@ Update this file in the same change that imports the asset — not afterwards.
 
 | Asset / pack | File(s) | Creator | Source | License | Attribution required |
 | ------------ | ------- | ------- | ------ | ------- | -------------------- |
-| _none yet_ | | | | | |
+| Placeholder terrain tiles | `assets/environments/terrain_tiles.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Placeholder tree | `assets/environments/tree.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Placeholder rock | `assets/environments/rock.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Placeholder player character | `assets/characters/player.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Game icon | `icon.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+
+**All current artwork is placeholder art generated for this project**, so nothing yet carries a third-party license or an attribution obligation. When real artwork is imported — Kenney and the Ninja Adventure pack are the approved starting points — add it to this table in the same change, and remove the placeholder row it replaces.
 
 ## Sound and music
 

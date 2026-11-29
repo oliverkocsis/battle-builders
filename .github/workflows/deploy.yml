@@ -1,0 +1,108 @@
+# Exports the Godot web build and publishes it to GitHub Pages.
+#
+# Runs on every push to main. The built game is never committed to the
+# repository — this workflow builds it fresh and hands it straight to Pages.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Lets you re-run a deployment by hand from the Actions tab.
+  workflow_dispatch:
+
+# Permissions the workflow needs in order to publish a Pages site.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# If two pushes happen quickly, let the newer one finish and cancel the older.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # Keep this in step with the version in the README. Changing engine
+  # version mid-project is explicitly discouraged in the build brief.
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  build:
+    name: Export web build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot and the export templates
+        run: |
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+
+      - name: Install the export templates
+        run: |
+          unzip -q templates.tpz
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          mv templates/* "$TEMPLATE_DIR"
+
+      - name: Import the project
+        # The first run builds the .godot import cache. Godot exits with an
+        # error on a cold cache in some versions, so do not fail the build here.
+        run: ./godot --headless --editor --quit-after 300 --path . || true
+
+      - name: Export the web build
+        run: |
+          mkdir -p build/web
+          ./godot --headless --path . --export-release "Web" build/web/index.html
+          # The export must actually have produced a game, not an empty folder.
+          test -f build/web/index.html
+          test -f build/web/index.wasm
+          test -f build/web/index.pck
+
+      - name: Run the smoke test
+        run: ./godot --headless --path . --script tests/smoke_test.gd
+
+      - name: Add a .nojekyll file
+        # Without this, GitHub Pages' Jekyll step ignores files starting with
+        # an underscore, which can silently break a build.
+        run: touch build/web/.nojekyll
+
+      - name: Report the download size
+        run: |
+          echo "### Web build size" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| File | Raw | Gzipped |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| ---- | --- | ------- |" >> "$GITHUB_STEP_SUMMARY"
+          total=0
+          for f in build/web/*; do
+            raw=$(stat -c%s "$f")
+            gz=$(gzip -c "$f" | wc -c)
+            total=$((total + gz))
+            printf "| %s | %s | %s |\n" "$(basename "$f")" \
+              "$(numfmt --to=iec "$raw")" "$(numfmt --to=iec "$gz")" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Total gzipped: $(numfmt --to=iec $total)** (budget: 25 MB)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the build for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,15 @@
+# Godot 4 generated files and caches
+.godot/
+/android/
+*.translation
+
+# Exported builds — published from GitHub Actions, never committed
+/build/
+/export/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/

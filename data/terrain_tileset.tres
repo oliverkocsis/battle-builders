@@ -1,0 +1,27 @@
+[gd_resource type="TileSet" load_steps=3 format=3 uid="uid://bbterraintileset"]
+
+[ext_resource type="Texture2D" uid="uid://wqf43ptyiomj" path="res://assets/environments/terrain_tiles.png" id="1_tiles"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_terrain"]
+texture = ExtResource("1_tiles")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = "grass"
+1:0/0 = 0
+1:0/0/custom_data_0 = "soil"
+2:0/0 = 0
+2:0/0/custom_data_0 = "stone"
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16.0, -16.0, 16.0, -16.0, 16.0, 16.0, -16.0, 16.0)
+3:0/0 = 0
+3:0/0/custom_data_0 = "path"
+4:0/0 = 0
+4:0/0/custom_data_0 = "water"
+4:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16.0, -16.0, 16.0, -16.0, 16.0, 16.0, -16.0, 16.0)
+
+[resource]
+tile_size = Vector2i(32, 32)
+physics_layer_0/collision_layer = 2
+physics_layer_0/collision_mask = 0
+custom_data_layer_0/name = "terrain_type"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("TileSetAtlasSource_terrain")
