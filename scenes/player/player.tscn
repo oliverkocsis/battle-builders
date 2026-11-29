@@ -148,3 +148,10 @@ shape = SubResource("CircleShape2D_player")
 [node name="Camera2D" type="Camera2D" parent="."]
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
+
+[node name="CollectionArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+
+[node name="CollectionShape" type="CircleShape2D" parent="CollectionArea"]
+radius = 50.0

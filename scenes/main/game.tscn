@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://bbmaingamescene"]
+[gd_scene load_steps=6 format=3 uid="uid://bbmaingamescene"]
 
 [ext_resource type="Script" path="res://scenes/main/game.gd" id="0_script"]
 [ext_resource type="PackedScene" uid="uid://bbvillagemap" path="res://scenes/world/village_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" uid="uid://bbplayerscene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://bbtouchcontrols" path="res://scenes/ui/touch_controls.tscn" id="3_touch"]
+[ext_resource type="PackedScene" uid="uid://ckh3jxlmhbhf" path="res://scenes/ui/resource_hud.tscn" id="4_hud"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("0_script")
@@ -13,3 +14,5 @@ script = ExtResource("0_script")
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
 [node name="TouchControls" parent="." instance=ExtResource("3_touch")]
+
+[node name="ResourceHUD" parent="." instance=ExtResource("4_hud")]

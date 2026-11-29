@@ -1,0 +1,85 @@
+[gd_scene load_steps=4 format=3 uid="uid://ckh3jxlmhbhf"]
+
+[ext_resource type="Script" path="res://scenes/ui/resource_hud.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://bq5m27u33dmau" path="res://data/resource_wood.tres" id="2_wood"]
+[ext_resource type="Resource" uid="uid://d1dmbwbqkjnxs" path="res://data/resource_stone.tres" id="3_stone"]
+[ext_resource type="Resource" uid="uid://7rq2i0kfr0mfcs" path="res://data/resource_soil.tres" id="4_soil"]
+
+[node name="ResourceHUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_script")
+wood_resource = ExtResource("2_wood")
+stone_resource = ExtResource("3_stone")
+soil_resource = ExtResource("4_soil")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 150.0
+offset_bottom = 150.0
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+
+[node name="WoodRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="WoodIcon" type="Label" parent="MarginContainer/VBoxContainer/WoodRow"]
+layout_mode = 2
+text = "🌳"
+font_size = 18
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/WoodRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "0x"
+
+[node name="StoneRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="StoneIcon" type="Label" parent="MarginContainer/VBoxContainer/StoneRow"]
+layout_mode = 2
+text = "🪨"
+font_size = 18
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/StoneRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "0x"
+
+[node name="SoilRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="SoilIcon" type="Label" parent="MarginContainer/VBoxContainer/SoilRow"]
+layout_mode = 2
+text = "🟫"
+font_size = 18
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/SoilRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "0x"
+
+[node name="Separator1" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="CoinsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="CoinsIcon" type="Label" parent="MarginContainer/VBoxContainer/CoinsRow"]
+layout_mode = 2
+text = "💰"
+font_size = 18
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/CoinsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "0 coins"

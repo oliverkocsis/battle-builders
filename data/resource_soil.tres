@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ResourceType" load_steps=2 format=3 uid="uid://7rq2i0kfr0mfcs"]
+
+[ext_resource type="Script" path="res://data/resource_type.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "soil"
+display_name = "Soil"
+description = "Collected from the ground. Used for digging and building."
+stack_limit = 99

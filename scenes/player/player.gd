@@ -20,11 +20,22 @@ extends CharacterBody2D
 ## How quickly the player stops. Higher stops sooner.
 @export var friction: float = 1400.0
 
+## Distance at which the player can collect resources, in pixels.
+@export var collection_range: float = 50.0
+
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var collection_area: Area2D = $CollectionArea
+
+## The player's inventory.
+var inventory: Inventory
 
 ## The direction the player is facing, used to pick the idle animation.
 ## Starts facing down, towards the camera.
 var facing: Vector2 = Vector2.DOWN
+
+
+func _ready() -> void:
+	inventory = Inventory.new()
 
 
 func _physics_process(delta: float) -> void:
