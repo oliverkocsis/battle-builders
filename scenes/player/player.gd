@@ -5,7 +5,8 @@ extends CharacterBody2D
 ##
 ## Reads movement from the InputMap actions (move_up, move_down, move_left,
 ## move_right and sprint), moves the body, and picks the matching animation.
-## Pressing the interact action collects from the nearest tree or rock.
+## Pressing the interact action ("Pak") collects from the nearest tree or
+## rock, or takes down a block the player built if one is right in front.
 ## Every value a designer might want to tune is exported, so it can be changed
 ## in the Inspector while the game is running.
 
@@ -27,6 +28,10 @@ extends CharacterBody2D
 ## How far away the player can build or take something down, in pixels.
 ## Measured from the player to the middle of the tile.
 @export var construction_range: float = 96.0
+
+## Lets Pak take down blocks the player built. Set in game.tscn. Optional:
+## without it the player only collects.
+@export var construction: ConstructionController
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interaction_area: Area2D = $InteractionArea
@@ -85,8 +90,11 @@ func _move(delta: float) -> void:
 	_update_animation(direction)
 
 
-## Collects from whatever is highlighted. Called when interact is pressed.
+## Pak: takes down a block you built if one is right in front, otherwise
+## collects from whatever tree or rock is highlighted.
 func interact() -> void:
+	if construction and construction.take_down_in_front():
+		return
 	if interaction_target == null:
 		return
 	var material := interaction_target.resource_type
@@ -97,8 +105,12 @@ func interact() -> void:
 		inventory_full.emit(material)
 
 
-## Finds the closest collectable within reach and highlights it.
+## Finds the closest collectable within reach and highlights it. A block
+## you built right in front comes first, so then no tree lights up.
 func _update_interaction_target() -> void:
+	if construction and construction.has_own_block_in_front():
+		_clear_interaction_target()
+		return
 	var closest: Collectable = null
 	var closest_distance := INF
 	for body in interaction_area.get_overlapping_bodies():
@@ -117,6 +129,21 @@ func _update_interaction_target() -> void:
 	interaction_target = closest
 	if interaction_target:
 		interaction_target.set_highlighted(true)
+
+
+## Stops highlighting a tree or rock.
+func _clear_interaction_target() -> void:
+	if is_instance_valid(interaction_target):
+		interaction_target.set_highlighted(false)
+	interaction_target = null
+
+
+## Which of the four directions the player is facing: left, right, up or
+## down. Facing diagonally counts as the direction the sprite shows.
+func get_facing_direction() -> Vector2i:
+	if absf(facing.x) > absf(facing.y):
+		return Vector2i.LEFT if facing.x < 0.0 else Vector2i.RIGHT
+	return Vector2i.UP if facing.y < 0.0 else Vector2i.DOWN
 
 
 ## Turns the four movement actions into a single direction vector.
@@ -140,13 +167,14 @@ func _read_movement_input() -> Vector2:
 ## Chooses the animation and which way the sprite looks.
 func _update_animation(direction: Vector2) -> void:
 	var moving := direction != Vector2.ZERO
-	var look := direction if moving else facing
+	# facing is updated while moving, so it is always the way we look.
+	var look := get_facing_direction()
 
 	# Left and right share one set of frames; the sprite is mirrored for left.
-	if absf(look.x) > absf(look.y):
+	if look.x != 0:
 		sprite.animation = "walk_side" if moving else "idle_side"
-		sprite.flip_h = look.x < 0.0
-	elif look.y < 0.0:
+		sprite.flip_h = look.x < 0
+	elif look.y < 0:
 		sprite.animation = "walk_up" if moving else "idle_up"
 		sprite.flip_h = false
 	else:

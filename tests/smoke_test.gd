@@ -272,7 +272,7 @@ func _initialize() -> void:
 	print("\n--- input actions ---")
 	for action in ["move_up", "move_down", "move_left", "move_right", "sprint",
 			"dodge", "interact", "primary_action", "secondary_action",
-			"open_inventory", "open_building_menu", "rotate_building", "pause", "quickslot_1"]:
+			"open_inventory", "choose_building", "place_building", "pause", "quickslot_1"]:
 		check("action '%s' exists" % action, InputMap.has_action(action))
 
 	print("")
@@ -283,10 +283,10 @@ func _initialize() -> void:
 	quit(1 if failures > 0 else 0)
 
 
-## BB-012 to BB-015: aiming at a tile, the preview, building and taking down.
+## BB-012 to BB-015: Bouw chooses, the square in front, Zet builds, Pak takes down.
 func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) -> void:
 	var construction: ConstructionController = game.get_node("ConstructionController")
-	var menu: BuildingMenu = game.get_node("BuildingMenu")
+	var panel: BuildingPanel = game.get_node("BuildingPanel")
 	var layer: TileMapLayer = map.get_node("ConstructionLayer")
 	var inventory: Inventory = player.inventory
 	var wood: ResourceType = load("res://data/resource_wood.tres")
@@ -303,6 +303,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		wooden_wall.cost_material == wood and wooden_wall.cost_amount == 2)
 	check("a stone wall costs 3 stone",
 		stone_wall.cost_material == stone and stone_wall.cost_amount == 3)
+	check("names are in Dutch", wooden_wall.display_name == "Houten muur" and wood.display_name == "Hout")
 	check("walls are solid and the floor is not",
 		construction.is_solid(wooden_wall) and construction.is_solid(stone_wall)
 			and not construction.is_solid(wooden_floor))
@@ -311,60 +312,74 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	var zones := game.get_tree().get_nodes_in_group("protected_zones")
 	check("the map has protected zones (%d)" % zones.size(), zones.size() >= 2)
 
-	print("\n--- building: switching on and off ---")
-	check("building starts switched off", not construction.is_active)
-	await _send_action("open_building_menu")
-	check("B starts building", construction.is_active)
-	check("the building menu appears", menu.bar.visible)
-	check("the target square appears", construction.highlight.visible)
-	check("protected zones show while building", zones[0].visible)
-	check("the menu has a button per building plus Take down (%d)" % menu.choices.get_child_count(),
-		menu.choices.get_child_count() == construction.buildings.size() + 1)
-	(menu.choices.get_node("stone_wall") as Button).pressed.emit()
-	check("the stone wall button chooses the stone wall",
-		construction.selected_building == stone_wall)
-	await _send_action("secondary_action")
-	check("right-click / Stop stops building", not construction.is_active)
-	check("the menu hides again", not menu.bar.visible)
-	menu.build_button.pressed.emit()
-	check("the Build button starts building", construction.is_active)
+	print("\n--- building: Bouw chooses ---")
+	check("nothing is chosen at the start", construction.selected_building == null)
+	check("the panel is hidden while nothing is chosen", not panel.panel.visible)
+	await _send_action("choose_building")
+	check("Bouw chooses the wooden wall", construction.selected_building == wooden_wall)
+	check("the panel shows it ('%s')" % panel.label.text,
+		panel.panel.visible and panel.label.text == "Houten muur · 2 hout")
+	check("protected zones show while something is chosen", zones[0].visible)
+	await _send_action("choose_building")
+	check("Bouw again chooses the stone wall", construction.selected_building == stone_wall)
+	await _send_action("choose_building")
+	check("and again the wooden floor", construction.selected_building == wooden_floor)
+	await _send_action("choose_building")
+	check("and again nothing", construction.selected_building == null and not panel.panel.visible)
+	check("protected zones hide again", not zones[0].visible)
 
 	print("\n--- building: aiming ---")
 	inventory.clear()
 	var home := Vector2i(40, 32)
 	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
+	check("with nothing chosen there is no square", not construction.highlight.visible)
 	var cell := home + Vector2i.RIGHT
 	check("aims at the tile in front of the player",
-		construction.get_aimed_cell() == cell and construction.target_cell == cell)
-	player.facing = Vector2(1, 1).normalized()
-	check("facing diagonally aims at the diagonal tile",
-		construction.get_aimed_cell() == home + Vector2i(1, 1))
-	player.facing = Vector2.RIGHT
-	await _next_frame()
-	check("the square sits on the aimed tile",
-		construction.highlight.global_position == construction.cell_to_world(cell))
-
-	print("\n--- building: placing ---")
+		construction.get_cell_in_front_of_player() == cell and construction.target_cell == cell)
+	player.facing = Vector2.LEFT
+	check("facing left aims left", construction.get_cell_in_front_of_player() == home + Vector2i.LEFT)
+	player.facing = Vector2.UP
+	check("facing up aims up", construction.get_cell_in_front_of_player() == home + Vector2i.UP)
+	player.facing = Vector2(0.8, 0.6)
+	check("mostly-right counts as right, never diagonal",
+		construction.get_cell_in_front_of_player() == home + Vector2i.RIGHT)
+	player.facing = Vector2(0.6, 0.8)
+	check("mostly-down counts as down",
+		construction.get_cell_in_front_of_player() == home + Vector2i.DOWN)
+	var right_edge := construction.cell_to_world(home) + Vector2(13, 0)
+	await _place_player(player, right_edge, Vector2.RIGHT)
+	check("standing at a tile's edge skips the tile under your toes",
+		construction.get_cell_in_front_of_player() == home + Vector2i(2, 0))
 	construction.select_building(wooden_wall)
-	await _next_frame()
-	check("with no wood the preview says no", not construction.highlight.is_valid)
-	check("with no wood the wall is refused",
-		not construction.try_build(wooden_wall, cell) and layer.get_cell_source_id(cell) == -1)
+	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
+	check("with something chosen the square sits on the tile in front",
+		construction.highlight.visible
+			and construction.highlight.global_position == construction.cell_to_world(cell))
+
+	print("\n--- building: Zet puts it down ---")
+	check("with no wood the square says no", not construction.highlight.is_valid)
+	await _send_action("place_building")
+	check("with no wood Zet builds nothing", layer.get_cell_source_id(cell) == -1)
 	check("and the screen says why ('%s')" % hud.message_label.text,
-		hud.message_label.visible and hud.message_label.text == "You need 2 Wood.")
+		hud.message_label.visible and hud.message_label.text == "Je hebt 2 hout nodig.")
 	inventory.add_items(wood, 5)
 	await _next_frame()
-	check("with wood the preview says yes", construction.highlight.is_valid)
+	check("with wood the square says yes", construction.highlight.is_valid)
 	var changed: Array[Vector2i] = []
 	construction.construction_changed.connect(func(c: Vector2i) -> void: changed.append(c))
-	check("a wooden wall is built", construction.try_build(wooden_wall, cell))
-	check("the wall tile is on the map",
+	await _send_action("place_building")
+	check("Zet builds a wooden wall in front of the player",
 		layer.get_cell_atlas_coords(cell) == wooden_wall.tile_atlas_coords)
 	check("the wall cost exactly 2 wood (3 left)", inventory.get_quantity(wood) == 3)
 	check("building announces the changed tile", changed == [cell])
-	check("you can't build on top of a wall", construction.check_build(wooden_wall, cell) == Check.OCCUPIED)
-	check("a refused build costs nothing",
-		not construction.try_build(wooden_wall, cell) and inventory.get_quantity(wood) == 3)
+	await _send_action("place_building")
+	check("Zet again on the same wall builds nothing and costs nothing",
+		inventory.get_quantity(wood) == 3 and hud.message_label.text == "Hier staat al iets.")
+
+	construction.select_building(null)
+	await _send_action("place_building")
+	check("Zet with nothing chosen says to choose first",
+		hud.message_label.text == "Kies eerst iets met Bouw.")
 
 	print("\n--- building: rules ---")
 	check("too far away is refused",
@@ -389,22 +404,22 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	check("you can't build on a tree",
 		construction.check_build(wooden_wall, tree_cell) == Check.IN_THE_WAY)
 
-	print("\n--- building: walls block, taking down frees ---")
+	print("\n--- building: walls block, Pak takes down ---")
 	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
 	await _drive(player, Vector2.RIGHT, 60)
 	var wall_left_edge := construction.cell_to_world(cell).x - 16.0
 	check("the wall stops the player (x=%.0f, wall at %.0f)" % [player.global_position.x, wall_left_edge],
 		player.global_position.x < wall_left_edge)
-
-	construction.select_dismantle()
 	await _next_frame()
-	check("the menu shows Take down as chosen", menu.dismantle_button.button_pressed)
-	check("taking down is allowed on your own wall", construction.highlight.is_valid)
-	check("the wall is taken down", construction.try_dismantle(cell))
-	check("the tile is empty again", layer.get_cell_source_id(cell) == -1)
+	check("pressed against the wall, the player aims at the wall",
+		construction.get_cell_in_front_of_player() == cell)
+	check("facing your own wall shows the take-down square",
+		construction.highlight.visible and construction.highlight.is_dismantling
+			and construction.highlight.is_valid)
+	await _press("interact")
+	check("Pak takes the wall down", layer.get_cell_source_id(cell) == -1)
 	check("all 2 wood came back (5)", inventory.get_quantity(wood) == 5)
-	check("there is nothing left to take down",
-		construction.check_dismantle(cell) == Check.NOTHING_THERE)
+	check("and the screen says so ('%s')" % hud.message_label.text, hud.message_label.text == "+2 Hout")
 	await _drive(player, Vector2.RIGHT, 40)
 	check("the player can walk through where the wall was",
 		player.global_position.x > wall_left_edge + 16.0)
@@ -413,10 +428,12 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	construction.try_build(wooden_wall, cell)
 	inventory.clear()
 	inventory.add_items(stone, 99 * 24)
-	check("a full backpack can't take a wall down",
-		not construction.try_dismantle(cell) and layer.get_cell_source_id(cell) != -1)
+	await _press("interact")
+	check("with a full backpack Pak can't take a wall down",
+		layer.get_cell_source_id(cell) != -1 and hud.message_label.text == "Je rugzak is vol!")
 	inventory.clear()
-	check("with room it can", construction.try_dismantle(cell))
+	await _press("interact")
+	check("with room it can", layer.get_cell_source_id(cell) == -1)
 
 	var editor_wall := home + Vector2i(0, -1)
 	layer.set_cell(editor_wall, 0, wooden_wall.tile_atlas_coords)
@@ -424,8 +441,17 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		construction.check_dismantle(editor_wall) == Check.NOT_YOURS)
 	layer.erase_cell(editor_wall)
 
-	print("\n--- building: you can never trap yourself ---")
+	print("\n--- building: Pak still collects ---")
+	var near_tree: Collectable = _find_object(map, "Tree")
+	var tree_left := near_tree.quantity
+	await _place_player(player, near_tree.global_position + Vector2(0, 30), Vector2.UP)
 	construction.select_building(wooden_wall)
+	await _press("interact")
+	check("with a block chosen, Pak still collects from a tree",
+		near_tree.quantity == tree_left - 1)
+
+	print("\n--- building: you can never trap yourself ---")
+	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
 	inventory.clear()
 	inventory.add_items(wood, 16)
 	var ring: Array[Vector2i] = []
@@ -441,78 +467,41 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		await _drive(player, direction, 30)
 	check("the player is shut in", player.global_position.distance_to(inside) < 16.0)
-	construction.select_dismantle()
-	var freed := 0
+	# Face each side in turn and press Pak, like a player would.
+	for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		player.facing = direction
+		await _press("interact")
+	check("facing a side and pressing Pak opens a way out (%d walls left)" % construction.player_built.size(),
+		construction.player_built.size() == 4)
 	for around in ring:
-		if construction.try_dismantle(around):
-			freed += 1
-	check("every wall around a shut-in player can be taken down (%d)" % freed, freed == 8)
+		construction.try_dismantle(around)
 	check("and all 16 wood came back", inventory.get_quantity(wood) == 16)
 
-	print("\n--- building: touch ---")
+	print("\n--- building: the tablet buttons ---")
 	var touch: TouchControls = game.get_node("TouchControls")
-	touch._set_shown(true)
-	var attack: TouchScreenButton = touch.get_node("Buttons/AttackButton")
-	var attack_middle := attack.global_position + attack.texture_normal.get_size() / 2.0
-	check("the middle of a button counts as on the controls",
-		touch.is_screen_point_on_controls(attack_middle))
-	check("the middle of the screen does not",
-		not touch.is_screen_point_on_controls(root.get_visible_rect().size / 2.0))
+	var expected := {"CollectButton": ["interact", "Pak"], "ChooseButton": ["choose_building", "Bouw"],
+		"PlaceButton": ["place_building", "Zet"]}
+	for button_name in expected:
+		var button: TouchScreenButton = touch.get_node("Buttons/" + button_name)
+		var label: Label = button.get_node("Label")
+		check("the %s button presses '%s' and says '%s'" % [button_name, expected[button_name][0], expected[button_name][1]],
+			button.action == expected[button_name][0] and label.text == expected[button_name][1])
+	var buttons_area: Control = touch.get_node("Buttons")
+	check("the buttons sit at the top right",
+		buttons_area.anchor_left == 1.0 and buttons_area.anchor_top == 0.0)
 
-	construction.select_building(wooden_wall)
-	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
-	var tap_cell := home + Vector2i(0, -1)
-	var tap_at := root.get_canvas_transform() * construction.cell_to_world(tap_cell)
-	await _touch(tap_at, true, 0)
-	await _touch(tap_at, false, 0)
-	check("tapping a tile builds there",
-		layer.get_cell_atlas_coords(tap_cell) == wooden_wall.tile_atlas_coords)
-	check("the tap did not also build in front of the player",
-		layer.get_cell_source_id(cell) == -1)
-	check("touching aims in front of the player again", construction.get_aimed_cell() == cell)
-
-	# On a tablet Godot also turns every touch into a pretend mouse click.
-	# Only the touch itself may build, or one tap would build twice.
-	var pretend_click := InputEventMouseButton.new()
-	pretend_click.device = InputEvent.DEVICE_ID_EMULATION
-	pretend_click.button_index = MOUSE_BUTTON_LEFT
-	pretend_click.pressed = true
-	pretend_click.position = root.get_canvas_transform() * construction.cell_to_world(cell)
-	root.push_input(pretend_click, true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = root.get_canvas_transform() * construction.cell_to_world(cell)
+	root.push_input(click, true)
 	await process_frame
-	check("pretend mouse clicks made from touches build nothing",
-		layer.get_cell_source_id(cell) == -1)
-	var real_click := pretend_click.duplicate() as InputEventMouseButton
-	real_click.device = 0
-	root.push_input(real_click, true)
-	await process_frame
-	check("a real mouse click on the same tile does build",
-		layer.get_cell_atlas_coords(cell) == wooden_wall.tile_atlas_coords)
-	construction.select_dismantle()
-	construction.try_dismantle(cell)
-	construction.select_building(wooden_wall)
-
-	var swipe_cell := home + Vector2i(0, 1)
-	var swipe_at := root.get_canvas_transform() * construction.cell_to_world(swipe_cell)
-	await _touch(swipe_at, true, 0)
-	await _touch(swipe_at + Vector2(80, 0), false, 0)
-	check("a long swipe is not a tap and builds nothing", layer.get_cell_source_id(swipe_cell) == -1)
-
-	await _touch(swipe_at, true, 0)
-	await _touch(swipe_at + Vector2(40, 40), true, 1)
-	check("a two-finger tap stops building", not construction.is_active)
-	await _touch(swipe_at, false, 0)
-	await _touch(swipe_at + Vector2(40, 40), false, 1)
-	check("and builds nothing", layer.get_cell_source_id(swipe_cell) == -1)
+	check("clicking on the world builds nothing", layer.get_cell_source_id(cell) == -1)
 
 	# Leave the world as we found it for the checks that follow.
-	construction.set_active(true)
-	construction.select_dismantle()
-	construction.try_dismantle(tap_cell)
-	construction.set_active(false)
+	construction.select_building(null)
 	check("no player-built tiles are left over", construction.player_built.is_empty())
 	inventory.clear()
-	touch._set_shown(false)
 
 
 ## Puts the player on a spot, standing still and facing a direction.
@@ -546,19 +535,6 @@ func _send_action(action: String) -> void:
 	release.action = action
 	release.pressed = false
 	Input.parse_input_event(release)
-	await process_frame
-
-
-## A finger touching or leaving the screen, at a position in the game's own
-## screen coordinates. push_input(..., true) delivers it exactly there. The
-## headless test window would otherwise rescale it as if it came from a
-## real screen of a different size.
-func _touch(at: Vector2, pressed: bool, finger: int) -> void:
-	var event := InputEventScreenTouch.new()
-	event.position = at
-	event.pressed = pressed
-	event.index = finger
-	root.push_input(event, true)
 	await process_frame
 
 

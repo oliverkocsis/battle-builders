@@ -28,6 +28,9 @@ window/handheld/orientation=1
 [input]
 
 ; Every control in the game goes through these named actions.
+; interact (E) collects, and takes down blocks you built. choose_building (B)
+; picks the next block to build ("Bouw"), place_building (Z) puts it down
+; in front of the player ("Zet").
 ; Never check for a key directly in a script — ask for the action instead.
 ; That way the same action can be triggered by a key, a mouse button,
 ; a gamepad or an on-screen touch button.
@@ -86,9 +89,14 @@ rotate_building={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":82,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
-open_building_menu={
+choose_building={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":66,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+place_building={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":90,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
 open_inventory={

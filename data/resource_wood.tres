@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_script")
 id = "wood"
-display_name = "Wood"
-description = "Used for building wooden structures."
+display_name = "Hout"
+description = "Om houten dingen mee te bouwen."
 icon = ExtResource("2_icon")
 stack_limit = 99

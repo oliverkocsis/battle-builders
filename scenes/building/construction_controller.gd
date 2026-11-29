@@ -4,17 +4,17 @@ extends Node2D
 ## Lets the player build walls and floors, and take them down again.
 ##
 ## How it works, step by step:
-##   1. Press B (or the Build button) to start building.
-##   2. A square shows which tile you are aiming at: the tile under the
-##      mouse, or on a tablet the tile in front of the player.
+##   1. Press Bouw (B on a keyboard) to choose what to build. Every press
+##      picks the next one: wooden wall, stone wall, wooden floor, and then
+##      nothing again.
+##   2. Walk to where you want it and turn to face that way: left, right, up
+##      or down. The tile right in front of the player lights up.
 ##   3. The square is green when you can build there and red with a cross
 ##      when you can't.
-##   4. Click, or tap a tile with your finger, to build there. The materials
-##      come out of your backpack.
-##   5. Choose "Take down" in the menu to remove something you built. You
-##      get all the materials back.
-##   6. Right-click, tap with two fingers, press Stop or press B again to
-##      stop building.
+##   4. Press Zet (Z) to put it down. The materials come out of your
+##      backpack.
+##   5. To take a block down, face it and press Pak (E), the same button
+##      that collects from trees. You get all the materials back.
 ##
 ## Walls and floors are tiles on the map's ConstructionLayer, not separate
 ## scenes. A map can hold thousands of tiles without slowing down, and a
@@ -36,13 +36,7 @@ enum Check {
 	BACKPACK_FULL,
 }
 
-## What a tap or click does while building.
-enum Mode {
-	BUILD,     ## Put the selected building down.
-	DISMANTLE, ## Take a building down and get the materials back.
-}
-
-## The player who builds. Their position, range and backpack are used.
+## The player who builds. Their position, facing and backpack are used.
 @export var player: Player
 
 ## The map's ground. You can only build on some kinds of ground.
@@ -51,8 +45,8 @@ enum Mode {
 ## Where walls and floors go.
 @export var construction_layer: TileMapLayer
 
-## Everything the player can build. Each one becomes a button in the
-## building menu, in this order. Drag a building .tres file here to add one.
+## Everything the player can build, in the order Bouw goes through them.
+## Drag a building .tres file here to add one.
 @export var buildings: Array[BuildingDefinition] = []
 
 ## Kinds of ground you may build on. These are the "terrain_type" names
@@ -67,17 +61,12 @@ enum Mode {
 ## floor under your own feet, but not under a tree.
 @export_flags_2d_physics var floors_blocked_by: int = 16
 
-## The on-screen tablet controls. A tap on one of their buttons must not
-## also build something underneath it.
-@export var touch_controls: TouchControls
+## How far the player's body reaches from its middle, in pixels. A new
+## block goes on the first tile beyond that, so it never lands on the
+## player's own toes. The player's collision circle has a radius of 7.
+@export var body_clearance: float = 8.0
 
-## How far a finger may slide and still count as a tap, in pixels.
-@export var tap_slop: float = 24.0
-
-## Emitted when building starts or stops.
-signal building_changed(active: bool)
-
-## Emitted when a different building, or Take down, is chosen.
+## Emitted when Bouw chooses something else (or nothing).
 signal selection_changed
 
 ## Emitted when something is built.
@@ -94,28 +83,15 @@ signal construction_changed(cell: Vector2i)
 ## message to show on screen.
 signal action_refused(message: String)
 
-## True while the player is building.
-var is_active: bool = false
-
-## Whether a tap builds or takes down.
-var mode: Mode = Mode.BUILD
-
-## What will be built next.
+## What Zet will put down, or null when nothing is chosen.
 var selected_building: BuildingDefinition = null
 
-## The tile the player is aiming at right now.
+## The tile in front of the player, where the next block goes.
 var target_cell: Vector2i = Vector2i.ZERO
 
 ## Every tile the player built, and what is on it. Only these can be taken
 ## down: walls drawn by the map maker in the editor stay put.
 var player_built: Dictionary[Vector2i, BuildingDefinition] = {}
-
-## True after the mouse moves: aim at the mouse. False after a touch: aim
-## at the tile in front of the player.
-var _aim_with_mouse: bool = false
-
-## Fingers that are touching the world right now, and where each started.
-var _touches: Dictionary[int, Vector2] = {}
 
 @onready var highlight: CellHighlight = $CellHighlight
 
@@ -123,52 +99,61 @@ var _touches: Dictionary[int, Vector2] = {}
 func _ready() -> void:
 	highlight.visible = false
 	highlight.tile_size = construction_layer.tile_set.tile_size.x
-	if not buildings.is_empty():
-		select_building(buildings[0])
 
 
+## Keeps the square in front of the player up to date.
+##
+## - A block you built is right in front: an orange square, because Pak
+##   will take it down.
+## - Something is chosen with Bouw: a see-through block, green if Zet can
+##   put it there and red with a cross if not.
+## - Otherwise there is no square.
 func _process(_delta: float) -> void:
-	if not is_active:
-		return
-	target_cell = get_aimed_cell()
+	target_cell = get_cell_in_front_of_player()
 	highlight.global_position = cell_to_world(target_cell)
-	highlight.is_dismantling = mode == Mode.DISMANTLE
-	if mode == Mode.BUILD:
+
+	if player_built.has(target_cell):
+		highlight.visible = true
+		highlight.is_dismantling = true
+		highlight.is_valid = check_dismantle(target_cell) == Check.OK
+	elif selected_building != null:
+		highlight.visible = true
+		highlight.is_dismantling = false
 		highlight.is_valid = check_build(selected_building, target_cell) == Check.OK
 	else:
-		highlight.is_valid = check_dismantle(target_cell) == Check.OK
+		highlight.visible = false
 
 
-# ---------------------------------------------------------------- switching
+# -------------------------------------------------------------------- input
 
-## Starts or stops building.
-func set_active(active: bool) -> void:
-	if active == is_active:
-		return
-	is_active = active
-	highlight.visible = active
-	_touches.clear()
-	# Show the no-build zones only while building.
-	for zone in get_tree().get_nodes_in_group("protected_zones"):
-		zone.visible = active
-	building_changed.emit(active)
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("choose_building"):
+		choose_next_building()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("place_building"):
+		place_in_front()
+		get_viewport().set_input_as_handled()
 
 
-func toggle() -> void:
-	set_active(not is_active)
+# ---------------------------------------------------------------- choosing
+
+## Picks the next building in the list. After the last one comes nothing,
+## and after nothing the first one again.
+func choose_next_building() -> void:
+	var index := buildings.find(selected_building)  # -1 when nothing is chosen
+	if index + 1 < buildings.size():
+		select_building(buildings[index + 1])
+	else:
+		select_building(null)
 
 
-## Chooses what to build next.
+## Chooses what Zet puts down. null means nothing.
 func select_building(building: BuildingDefinition) -> void:
 	selected_building = building
-	mode = Mode.BUILD
 	_update_ghost()
-	selection_changed.emit()
-
-
-## Switches to taking buildings down.
-func select_dismantle() -> void:
-	mode = Mode.DISMANTLE
+	# Show the no-build zones only while something is chosen.
+	for zone in get_tree().get_nodes_in_group("protected_zones"):
+		zone.visible = building != null
 	selection_changed.emit()
 
 
@@ -181,69 +166,24 @@ func _update_ghost() -> void:
 	highlight.set_ghost(source.texture, Rect2(region))
 
 
-# -------------------------------------------------------------------- input
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("open_building_menu"):
-		toggle()
-		get_viewport().set_input_as_handled()
-		return
-	if not is_active:
-		return
-
-	if event.is_action_pressed("secondary_action"):
-		set_active(false)
-		get_viewport().set_input_as_handled()
-	elif event is InputEventScreenTouch:
-		_handle_touch(event)
-	elif _is_real_mouse(event):
-		_aim_with_mouse = true
-		if event.is_action_pressed("primary_action"):
-			use_cell(world_to_cell(screen_to_world(event.position)))
-			get_viewport().set_input_as_handled()
-
-
-## A finger on the glass. A short tap uses the tile under the finger. Two
-## fingers at once stop building, as the build brief asks.
-func _handle_touch(touch: InputEventScreenTouch) -> void:
-	if touch.pressed:
-		if touch_controls and touch_controls.is_screen_point_on_controls(touch.position):
-			return
-		_aim_with_mouse = false
-		_touches[touch.index] = touch.position
-		if _touches.size() >= 2:
-			set_active(false)
-		return
-
-	if not _touches.has(touch.index):
-		return
-	var start: Vector2 = _touches[touch.index]
-	_touches.erase(touch.index)
-	if start.distance_to(touch.position) <= tap_slop:
-		use_cell(world_to_cell(screen_to_world(touch.position)))
-
-
-## True for events from a real mouse. On a tablet, Godot also turns every
-## touch into a pretend mouse click; those are ignored here because the
-## touch itself is handled in _handle_touch().
-func _is_real_mouse(event: InputEvent) -> bool:
-	return event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION
-
-
 # ------------------------------------------------------------------- aiming
 
-## The tile under the mouse, or the tile the player is facing.
-func get_aimed_cell() -> Vector2i:
-	if _aim_with_mouse:
-		return world_to_cell(get_global_mouse_position())
-	return get_cell_in_front_of_player()
-
-
-## The tile next to the player in the direction they are facing.
-## Facing diagonally gives the diagonal tile.
+## The first tile in front of the player, in the direction they face:
+## left, right, up or down.
+##
+## Standing near the edge of a tile, the tile next door can be under the
+## player's toes, so a new block goes one tile further instead. But if
+## something is already built right next to the player, that is the one
+## aimed at, so walking up to a wall lets you take it down.
 func get_cell_in_front_of_player() -> Vector2i:
-	var step := Vector2i(roundi(player.facing.x), roundi(player.facing.y))
-	return world_to_cell(player.global_position) + step
+	var direction := player.get_facing_direction()
+	var next_to := world_to_cell(player.global_position) + direction
+	if construction_layer.get_cell_source_id(next_to) != -1:
+		return next_to
+	var toes := player.global_position + Vector2(direction) * body_clearance
+	if world_to_cell(toes) == next_to:
+		return next_to + direction
+	return next_to
 
 
 func world_to_cell(world_position: Vector2) -> Vector2i:
@@ -255,19 +195,25 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 	return construction_layer.to_global(construction_layer.map_to_local(cell))
 
 
-## Turns a point on the screen into a point in the world, taking the
-## camera into account.
-func screen_to_world(screen_position: Vector2) -> Vector2:
-	return get_viewport().get_canvas_transform().affine_inverse() * screen_position
-
-
 # ------------------------------------------------------------------ actions
 
-## Builds on, or takes down from, a tile, depending on the mode.
-func use_cell(cell: Vector2i) -> bool:
-	if mode == Mode.DISMANTLE:
-		return try_dismantle(cell)
-	return try_build(selected_building, cell)
+## Zet: puts the chosen building on the tile in front of the player.
+func place_in_front() -> bool:
+	return try_build(selected_building, get_cell_in_front_of_player())
+
+
+## True if a block the player built is right in front of them.
+func has_own_block_in_front() -> bool:
+	return player_built.has(get_cell_in_front_of_player())
+
+
+## Pak, on a block you built: takes it down. Returns false when there is
+## no such block in front, so the player collects from a tree instead.
+func take_down_in_front() -> bool:
+	if not has_own_block_in_front():
+		return false
+	try_dismantle(get_cell_in_front_of_player())
+	return true
 
 
 ## Builds something on a tile if every rule allows it. Nothing is paid and
@@ -386,25 +332,26 @@ func is_solid(building: BuildingDefinition) -> bool:
 func describe(result: Check, building: BuildingDefinition = null) -> String:
 	match result:
 		Check.NOTHING_SELECTED:
-			return "Choose something to build first."
+			return "Kies eerst iets met Bouw."
 		Check.TOO_FAR:
-			return "That is too far away."
+			return "Dat is te ver weg."
 		Check.PROTECTED:
-			return "You can't build here."
+			return "Hier mag je niet bouwen."
 		Check.BAD_GROUND:
-			return "You can't build on this ground."
+			return "Op deze grond kun je niet bouwen."
 		Check.OCCUPIED:
-			return "Something is already built here."
+			return "Hier staat al iets."
 		Check.IN_THE_WAY:
-			return "Something is in the way."
+			return "Er staat iets in de weg."
 		Check.NOT_ENOUGH_MATERIAL:
-			return "You need %d %s." % [building.cost_amount, building.cost_material.display_name]
+			return "Je hebt %d %s nodig." % [
+				building.cost_amount, building.cost_material.display_name.to_lower()]
 		Check.NOTHING_THERE:
-			return "There is nothing here to take down."
+			return "Hier staat niets om af te breken."
 		Check.NOT_YOURS:
-			return "You can only take down what you built."
+			return "Je kunt alleen afbreken wat je zelf hebt gebouwd."
 		Check.BACKPACK_FULL:
-			return "Your backpack is full!"
+			return "Je rugzak is vol!"
 	return ""
 
 

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_script")
 id = "soil"
-display_name = "Soil"
-description = "Collected from the ground. Used for digging and building."
+display_name = "Aarde"
+description = "Komt uit de grond. Om mee te graven en te bouwen."
 icon = ExtResource("2_icon")
 stack_limit = 99

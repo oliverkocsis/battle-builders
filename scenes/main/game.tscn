@@ -6,20 +6,20 @@
 [ext_resource type="PackedScene" uid="uid://bbtouchcontrols" path="res://scenes/ui/touch_controls.tscn" id="3_touch"]
 [ext_resource type="PackedScene" uid="uid://ckh3jxlmhbhf" path="res://scenes/ui/resource_hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" uid="uid://bbconstructioncontroller" path="res://scenes/building/construction_controller.tscn" id="5_construction"]
-[ext_resource type="PackedScene" uid="uid://bbbuildingmenu" path="res://scenes/ui/building_menu.tscn" id="6_menu"]
+[ext_resource type="PackedScene" uid="uid://bbbuildingpanel" path="res://scenes/ui/building_panel.tscn" id="6_panel"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("0_script")
 
 [node name="VillageMap" parent="." instance=ExtResource("1_map")]
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
+[node name="Player" parent="." node_paths=PackedStringArray("construction") instance=ExtResource("2_player")]
+construction = NodePath("../ConstructionController")
 
-[node name="ConstructionController" parent="." node_paths=PackedStringArray("player", "ground_layer", "construction_layer", "touch_controls") instance=ExtResource("5_construction")]
+[node name="ConstructionController" parent="." node_paths=PackedStringArray("player", "ground_layer", "construction_layer") instance=ExtResource("5_construction")]
 player = NodePath("../Player")
 ground_layer = NodePath("../VillageMap/GroundLayer")
 construction_layer = NodePath("../VillageMap/ConstructionLayer")
-touch_controls = NodePath("../TouchControls")
 
 [node name="TouchControls" parent="." instance=ExtResource("3_touch")]
 
@@ -27,5 +27,5 @@ touch_controls = NodePath("../TouchControls")
 player = NodePath("../Player")
 construction = NodePath("../ConstructionController")
 
-[node name="BuildingMenu" parent="." node_paths=PackedStringArray("construction") instance=ExtResource("6_menu")]
+[node name="BuildingPanel" parent="." node_paths=PackedStringArray("construction") instance=ExtResource("6_panel")]
 construction = NodePath("../ConstructionController")

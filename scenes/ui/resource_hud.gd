@@ -3,7 +3,7 @@ extends CanvasLayer
 
 ## Shows the player's materials and coins in the top-left corner, and a
 ## short message in the middle of the screen when something happens —
-## "+1 Wood" after collecting, a warning when the backpack is full, or why
+## "+1 Hout" after collecting, a warning when the backpack is full, or why
 ## something cannot be built.
 
 ## The player whose backpack is shown. Set in the Inspector of game.tscn.
@@ -17,7 +17,7 @@ extends CanvasLayer
 @export var soil_resource: ResourceType
 
 ## Shown when the player tries to collect with a full backpack.
-@export var inventory_full_text: String = "Your backpack is full!"
+@export var inventory_full_text: String = "Je rugzak is vol!"
 
 ## How long a message stays on screen, in seconds.
 @export var message_duration: float = 1.5
@@ -41,6 +41,7 @@ func _ready() -> void:
 	player.inventory_full.connect(_on_inventory_full)
 	if construction:
 		construction.action_refused.connect(show_message)
+		construction.dismantled.connect(_on_dismantled)
 	_update_display()
 
 
@@ -64,6 +65,11 @@ func _update_display() -> void:
 
 func _on_player_collected(material: ResourceType, amount: int) -> void:
 	show_message("+%d %s" % [amount, material.display_name])
+
+
+## Taking a block down shows what came back, like collecting does.
+func _on_dismantled(building: BuildingDefinition, _cell: Vector2i) -> void:
+	show_message("+%d %s" % [building.cost_amount, building.cost_material.display_name])
 
 
 func _on_inventory_full(_material: ResourceType) -> void:

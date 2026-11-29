@@ -141,13 +141,14 @@ Do not display every inventory item or game statistic during normal gameplay.
 | W / A / S / D      | Move                                                 |
 | Arrow keys         | Alternative movement                                 |
 | Mouse              | Aim or select world location                         |
-| Left mouse button  | Use selected weapon or tool; place selected building |
+| Left mouse button  | Use selected weapon or tool                          |
 | Right mouse button | Cancel building or use secondary equipment action    |
 | Shift              | Sprint                                               |
 | Space              | Dodge                                                |
-| E                  | Interact, open or enter/exit vehicle                 |
+| E                  | Interact, open or enter/exit vehicle; take down a block you built in front of the player |
 | 1–6                | Select quick-access item                             |
-| B                  | Open construction menu                               |
+| B                  | Choose the next block to build ("Bouw")              |
+| Z                  | Place the chosen block in front of the player ("Zet") |
 | R                  | Rotate selected construction                         |
 | I                  | Open inventory                                       |
 | M                  | Open world map                                       |
@@ -163,11 +164,12 @@ The touch interface is required for the first playable version, because the game
 | Touch input                 | Action                                               |
 | --------------------------- | ---------------------------------------------------- |
 | Left on-screen joystick     | Move                                                 |
-| Tap on the world            | Aim and use selected weapon or tool; place building  |
+| Tap on the world            | Aim and use selected weapon or tool                  |
 | Right on-screen action keys | Attack, dodge, interact and special ability          |
+| Top-right buttons           | Pak (collect / take down), Bouw (choose block), Zet (place block) |
 | Toolbar buttons             | Select quick-access item                             |
 | On-screen menu buttons      | Construction menu, inventory, map and pause          |
-| Two-finger tap              | Cancel building or secondary equipment action        |
+| Two-finger tap              | Secondary equipment action                           |
 
 Touch and keyboard-and-mouse input must map to the same named input actions. The game should detect the available input method and show the on-screen controls only on touch devices.
 

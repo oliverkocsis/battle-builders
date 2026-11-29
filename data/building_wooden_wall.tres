@@ -11,7 +11,7 @@ region = Rect2(0, 0, 32, 32)
 [resource]
 script = ExtResource("1_script")
 id = "wooden_wall"
-display_name = "Wooden Wall"
+display_name = "Houten muur"
 icon = SubResource("AtlasTexture_icon")
 cost_material = ExtResource("3_material")
 cost_amount = 2

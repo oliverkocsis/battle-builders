@@ -1,8 +1,6 @@
 [gd_scene load_steps=14 format=3 uid="uid://bbtouchcontrols"]
 
 [ext_resource type="Script" path="res://scenes/ui/touch_controls.gd" id="1_controls"]
-[ext_resource type="Texture2D" uid="uid://d2vm08lbvgy25" path="res://assets/ui/button_large.png" id="3_btn_l"]
-[ext_resource type="Texture2D" uid="uid://v3oslaocincm" path="res://assets/ui/button_large_pressed.png" id="4_btn_lp"]
 [ext_resource type="Texture2D" uid="uid://swkm6x143gpv" path="res://assets/ui/button_small.png" id="5_btn_s"]
 [ext_resource type="Texture2D" uid="uid://bdkdyvij0ucju" path="res://assets/ui/button_small_pressed.png" id="6_btn_sp"]
 
@@ -58,21 +56,22 @@ corner_radius_bottom_right = 256
 corner_radius_bottom_left = 256
 corner_detail = 16
 
-[sub_resource type="CircleShape2D" id="Shape_AttackButton"]
-radius = 66.0
-
-[sub_resource type="CircleShape2D" id="Shape_DodgeButton"]
+[sub_resource type="CircleShape2D" id="Shape_CollectButton"]
 radius = 52.0
 
-[sub_resource type="CircleShape2D" id="Shape_InteractButton"]
+[sub_resource type="CircleShape2D" id="Shape_ChooseButton"]
 radius = 52.0
 
-[sub_resource type="CircleShape2D" id="Shape_CancelButton"]
+[sub_resource type="CircleShape2D" id="Shape_PlaceButton"]
 radius = 52.0
 
 ; shape_centered = true puts each button's round touch area in the middle
 ; of its picture. With false, Godot centres the circle on the picture's
 ; top-left corner, and only about a quarter of the drawn button responds.
+;
+; Three buttons at the top right: Pak collects (and takes down blocks you
+; built), Bouw chooses what to build, Zet puts it down. Sla and Rol come
+; back when there is something to fight.
 ;
 ; The buttons use visibility_mode = 0 (always) on purpose. Their own
 ; touchscreen-only mode hides the button texture but not child nodes, which
@@ -106,104 +105,78 @@ action_down = &"move_down"
 visibility_mode = 0
 
 [node name="Buttons" type="Control" parent="."]
-anchors_preset = 3
+anchors_preset = 1
 anchor_left = 1.0
-anchor_top = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -390.0
-offset_top = -360.0
-offset_right = -30.0
-offset_bottom = -30.0
+offset_left = -376.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 120.0
 grow_horizontal = 0
-grow_vertical = 0
 mouse_filter = 2
 
-[node name="AttackButton" type="TouchScreenButton" parent="Buttons"]
+[node name="CollectButton" type="TouchScreenButton" parent="Buttons"]
 texture_filter = 1
-position = Vector2(162.0, 146.0)
-texture_normal = ExtResource("3_btn_l")
-texture_pressed = ExtResource("4_btn_lp")
-shape = SubResource("Shape_AttackButton")
-shape_centered = true
-action = "primary_action"
-visibility_mode = 0
-
-[node name="Label" type="Label" parent="Buttons/AttackButton"]
-offset_right = 132.0
-offset_bottom = 132.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.9)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 26
-text = "Sla"
-horizontal_alignment = 1
-vertical_alignment = 1
-mouse_filter = 2
-
-[node name="DodgeButton" type="TouchScreenButton" parent="Buttons"]
-texture_filter = 1
-position = Vector2(34.0, 184.0)
+position = Vector2(0.0, 0.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
-shape = SubResource("Shape_DodgeButton")
-shape_centered = true
-action = "dodge"
-visibility_mode = 0
-
-[node name="Label" type="Label" parent="Buttons/DodgeButton"]
-offset_right = 104.0
-offset_bottom = 104.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.9)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 22
-text = "Rol"
-horizontal_alignment = 1
-vertical_alignment = 1
-mouse_filter = 2
-
-[node name="InteractButton" type="TouchScreenButton" parent="Buttons"]
-texture_filter = 1
-position = Vector2(210.0, 18.0)
-texture_normal = ExtResource("5_btn_s")
-texture_pressed = ExtResource("6_btn_sp")
-shape = SubResource("Shape_InteractButton")
+shape = SubResource("Shape_CollectButton")
 shape_centered = true
 action = "interact"
 visibility_mode = 0
 
-
-[node name="Label" type="Label" parent="Buttons/InteractButton"]
+[node name="Label" type="Label" parent="Buttons/CollectButton"]
 offset_right = 104.0
 offset_bottom = 104.0
 theme_override_colors/font_color = Color(1, 1, 1, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 22
-text = "Pak"
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
+text = "Pak"
 
-[node name="CancelButton" type="TouchScreenButton" parent="Buttons"]
+[node name="ChooseButton" type="TouchScreenButton" parent="Buttons"]
 texture_filter = 1
-position = Vector2(66.0, 60.0)
+position = Vector2(128.0, 0.0)
 texture_normal = ExtResource("5_btn_s")
 texture_pressed = ExtResource("6_btn_sp")
-shape = SubResource("Shape_CancelButton")
+shape = SubResource("Shape_ChooseButton")
 shape_centered = true
-action = "secondary_action"
+action = "choose_building"
 visibility_mode = 0
 
-[node name="Label" type="Label" parent="Buttons/CancelButton"]
+[node name="Label" type="Label" parent="Buttons/ChooseButton"]
 offset_right = 104.0
 offset_bottom = 104.0
 theme_override_colors/font_color = Color(1, 1, 1, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 22
-text = "Stop"
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
+text = "Bouw"
+
+[node name="PlaceButton" type="TouchScreenButton" parent="Buttons"]
+texture_filter = 1
+position = Vector2(256.0, 0.0)
+texture_normal = ExtResource("5_btn_s")
+texture_pressed = ExtResource("6_btn_sp")
+shape = SubResource("Shape_PlaceButton")
+shape_centered = true
+action = "place_building"
+visibility_mode = 0
+
+[node name="Label" type="Label" parent="Buttons/PlaceButton"]
+offset_right = 104.0
+offset_bottom = 104.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+text = "Zet"

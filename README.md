@@ -24,17 +24,27 @@ The game is playable in any modern browser — no installation, no account:
 
 **https://oliverkocsis.github.io/battle-builders/**
 
-It is designed for tablets, and also works with keyboard and mouse on a computer.
+It is designed for tablets, and also works with a keyboard on a computer.
 
-Right now you can walk around the village, the forest, the rocky area and the boss clearing, and collect wood from trees and stone from rocks. Walk up to one — it lights up — and press **Interact**.
+Right now you can walk around the village, the forest, the rocky area and the
+boss clearing, collect wood and stone, and build with them. No mouse needed:
+the keyboard on a computer, the joystick and buttons on a tablet.
 
-Press **Build** in the top-right corner to build with what you collected. Pick a wooden wall, a stone wall or a wooden floor, then tap (or click) a tile near the player: green means you can build there, red with a cross means you can't. **Take down** removes something you built and gives all the materials back. You can't build on the village spawn point or at the entrance to the boss clearing. Monsters to fight are still being added.
+| | Keyboard | Tablet |
+| --- | --- | --- |
+| Walk | W A S D or arrow keys | Joystick, bottom left |
+| **Pak** — collect from a tree or rock, or take down a block you built | E | Pak, top right |
+| **Bouw** — choose what to build (press again for the next one) | B | Bouw, top right |
+| **Zet** — put the chosen block on the tile in front of you | Z | Zet, top right |
 
-On a tablet, drag anywhere in the bottom-left corner to walk — the joystick
-appears under your thumb. The **Pak** button collects from the tree or rock
-that is lit up. While building, tap a tile to build on it; the square in front
-of the player shows what you are aiming at. **Stop**, or a two-finger tap,
-stops building. **Sla** and **Rol** are wired up for combat, which comes next.
+Walk up to a tree or rock — it lights up — and press **Pak**. To build, press
+**Bouw** until the block you want shows at the top of the screen, walk to the
+spot and turn to face it: the tile in front of you lights up, green if you can
+build there and red with a cross if you can't. Press **Zet**. To take a block
+down again, face it and press **Pak**; you get all the materials back. You
+can't build on the village spawn point or at the entrance to the boss clearing.
+
+The game's text is in Dutch.
 
 ---
 
@@ -66,10 +76,9 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 2. Open the project in the Godot Editor.
 3. Press **F5** to run.
 
-Move with **W/A/S/D** or the arrow keys, hold **Shift** to sprint, and press
-**E** to collect from the tree or rock that is lit up. Press **B** to start or
-stop building, aim with the mouse, **left-click** to build and **right-click**
-to stop.
+Move with **W/A/S/D** or the arrow keys and hold **Shift** to sprint. **E**
+collects (or takes down a block you built), **B** chooses what to build and
+**Z** puts it down in front of the player.
 
 The on-screen touch controls only appear on a device with a touch screen. To
 see them on a computer, select the `TouchControls` node in `game.tscn` and set
