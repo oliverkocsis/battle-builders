@@ -317,7 +317,7 @@ Wood, stone and soil are available from the beginning. Additional resources beco
 
 - Materials stack up to 99 units per slot.
 - Tools, weapons and unique equipment occupy individual slots.
-- Resources are collected automatically when the player walks near them.
+- Resources are collected deliberately: the player stands next to a collectable object and presses Interact. Nothing is picked up just by walking past.
 - Full inventories prevent additional collection and display a clear message.
 - Players can transfer items to storage containers at their base.
 - Coins are tracked separately and do not occupy inventory space.

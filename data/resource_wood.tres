@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="ResourceType" load_steps=2 format=3 uid="uid://bq5m27u33dmau"]
+[gd_resource type="Resource" script_class="ResourceType" load_steps=3 format=3 uid="uid://bq5m27u33dmau"]
 
 [ext_resource type="Script" path="res://data/resource_type.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dh454safy25ec" path="res://assets/ui/icon_wood.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_script")
 id = "wood"
 display_name = "Wood"
 description = "Used for building wooden structures."
+icon = ExtResource("2_icon")
 stack_limit = 99

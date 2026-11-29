@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://bbplayerscene"]
+[gd_scene load_steps=18 format=3 uid="uid://bbplayerscene"]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="0_script"]
 [ext_resource type="Texture2D" uid="uid://c43brrgbds0v5" path="res://assets/characters/player.png" id="1_player"]
@@ -130,6 +130,9 @@ animations = [{
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 7.0
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_interaction"]
+radius = 64.0
+
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 1
 collision_mask = 2
@@ -149,9 +152,9 @@ shape = SubResource("CircleShape2D_player")
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 
-[node name="CollectionArea" type="Area2D" parent="."]
+[node name="InteractionArea" type="Area2D" parent="."]
 collision_layer = 0
-collision_mask = 4
+collision_mask = 16
 
-[node name="CollectionShape" type="CircleShape2D" parent="CollectionArea"]
-radius = 50.0
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
+shape = SubResource("CircleShape2D_interaction")

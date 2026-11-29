@@ -112,6 +112,73 @@ func _initialize() -> void:
 	check("trees block the player (%.0f px away)" % player.global_position.distance_to(tree.global_position),
 		player.global_position.y > tree.global_position.y)
 
+	print("\n--- inventory ---")
+	var wood: ResourceType = load("res://data/resource_wood.tres")
+	var stone: ResourceType = load("res://data/resource_stone.tres")
+	var bag := Inventory.new()
+	check("a new backpack has 24 slots", bag.slots.size() == 24)
+	check("150 wood fits and leaves nothing over", bag.add_items(wood, 150) == 0)
+	check("150 wood fills two slots (99 + 51)", bag.get_occupied_slot_count() == 2)
+	check("the backpack counts all 150 wood", bag.get_quantity(wood) == 150)
+	check("paying 120 wood works", bag.consume(wood, 120))
+	check("30 wood are left in one slot",
+		bag.get_quantity(wood) == 30 and bag.get_occupied_slot_count() == 1)
+	check("paying more than you have fails and takes nothing",
+		not bag.consume(wood, 31) and bag.get_quantity(wood) == 30)
+	bag.add_coins(150)
+	check("coins do not use a slot", bag.coins == 150 and bag.get_occupied_slot_count() == 1)
+	bag.clear()
+	var leftover := bag.add_items(wood, 99 * 24 + 5)
+	check("a full backpack hands back what did not fit (%d)" % leftover, leftover == 5)
+	check("a full backpack has no room for stone", not bag.has_room_for(stone))
+
+	print("\n--- collecting is deliberate ---")
+	var inventory: Inventory = player.inventory
+	var collect_tree: Collectable = _find_object(map, "Tree")
+	var tree_wood: int = collect_tree.quantity
+	# Stand right next to the tree for a while without pressing anything.
+	player.global_position = collect_tree.global_position + Vector2(0, 30)
+	player.velocity = Vector2.ZERO
+	for i in 30:
+		await physics_frame
+	check("standing next to a tree collects nothing", inventory.get_quantity(wood) == 0)
+	check("the nearby tree is highlighted", player.interaction_target == collect_tree)
+
+	for i in tree_wood:
+		await _press("interact")
+	await physics_frame
+	check("pressing interact %d times gives %d wood (got %d)"
+			% [tree_wood, tree_wood, inventory.get_quantity(wood)],
+		inventory.get_quantity(wood) == tree_wood)
+	check("an empty tree disappears", not is_instance_valid(collect_tree))
+
+	var collect_rock: Collectable = _find_object(map, "Rock")
+	var rock_stone: int = collect_rock.quantity
+	player.global_position = collect_rock.global_position + Vector2(0, 30)
+	for i in 5:
+		await physics_frame
+	await _press("interact")
+	check("one press on a rock gives 1 stone", inventory.get_quantity(stone) == 1)
+	check("the rock is still there after one press",
+		is_instance_valid(collect_rock) and collect_rock.quantity == rock_stone - 1)
+
+	print("\n--- full backpack ---")
+	var hud: ResourceHUD = game.get_node("ResourceHUD")
+	inventory.clear()
+	inventory.add_items(wood, 99 * 24)
+	var full_tree: Collectable = _find_object(map, "Tree")
+	var full_tree_wood: int = full_tree.quantity
+	player.global_position = full_tree.global_position + Vector2(0, 30)
+	for i in 5:
+		await physics_frame
+	await _press("interact")
+	check("a full backpack takes nothing from the tree", full_tree.quantity == full_tree_wood)
+	check("a full backpack shows a message",
+		hud.message_label.visible and hud.message_label.text == hud.inventory_full_text)
+	inventory.clear()
+	check("the HUD shows 0 wood after emptying",
+		hud.wood_label.text == "0")
+
 	print("\n--- camera ---")
 	var camera: Camera2D = player.get_node("Camera2D")
 	check("camera moves with the player",
@@ -208,6 +275,22 @@ func _initialize() -> void:
 	else:
 		print("%d CHECK(S) FAILED" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+## Taps an action for one frame, like a quick press of a key or button.
+func _press(action: String) -> void:
+	Input.action_press(action)
+	await physics_frame
+	Input.action_release(action)
+	await physics_frame
+
+
+## The first object in the map whose name starts with the given word.
+func _find_object(map: Node, prefix: String) -> Node:
+	for child in map.get_node("Objects").get_children():
+		if child.name.begins_with(prefix) and not child.is_queued_for_deletion():
+			return child
+	return null
 
 
 ## Pushes the player in a direction for a number of physics frames by

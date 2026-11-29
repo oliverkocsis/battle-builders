@@ -1,146 +1,155 @@
 class_name Inventory
 extends Resource
 
-## Manages the player's inventory: materials and coins.
+## The player's backpack: materials in slots, plus coins.
 ##
-## The inventory holds up to 24 slots. Each slot can store one resource type,
-## stacking up to the resource's limit (usually 99). Coins are tracked separately.
+## There are 24 slots. One slot holds one kind of material, up to that
+## material's stack_limit (99 for wood, stone and soil). When a slot is
+## full, the next one is used. Coins do not take up a slot.
 
-## Number of inventory slots available to the player.
+## How many slots the backpack has. The build brief asks for 24.
 const SLOT_COUNT: int = 24
 
-## InventorySlot holds a resource type and a quantity.
-class InventorySlot:
-	var resource_type: Resource
-	var quantity: int
+## Emitted whenever something is added or taken out, so the HUD can update.
+signal inventory_changed
 
-	func _init(res_type: Resource = null, qty: int = 0) -> void:
-		resource_type = res_type
-		quantity = qty
+
+## One slot in the backpack: which material is in it, and how many.
+class InventorySlot:
+	var resource_type: ResourceType = null
+	var quantity: int = 0
 
 	func is_empty() -> bool:
 		return resource_type == null or quantity <= 0
 
-	func can_add(res_type: Resource, qty: int) -> bool:
+	## Puts as many as fit into this slot. Returns how many did NOT fit.
+	func add(material: ResourceType, amount: int) -> int:
 		if is_empty():
-			return true
-		if resource_type != res_type:
-			return false
-		return quantity + qty <= resource_type.stack_limit
-
-	func add(res_type: Resource, qty: int) -> int:
-		if is_empty():
-			resource_type = res_type
+			resource_type = material
 			quantity = 0
-
-		if resource_type != res_type:
-			return qty
-
-		var space := resource_type.stack_limit - quantity
-		var added := min(qty, space)
+		if resource_type != material:
+			return amount
+		var space: int = resource_type.stack_limit - quantity
+		var added: int = mini(amount, space)
 		quantity += added
-		return qty - added
+		return amount - added
+
+	## Empties the slot completely.
+	func clear() -> void:
+		resource_type = null
+		quantity = 0
 
 
-## The player's inventory slots.
+## All the slots, in order.
 var slots: Array[InventorySlot] = []
 
-## Coins earned and collected.
+## Coins are counted here, separately from the slots.
 var coins: int = 0
-
-## Emitted when the inventory changes.
-signal inventory_changed
 
 
 func _init() -> void:
-	for i in range(SLOT_COUNT):
+	for i in SLOT_COUNT:
 		slots.append(InventorySlot.new())
 
 
-## Try to add items to the inventory. Returns the quantity that could not be added.
-func add_items(resource_type: Resource, quantity: int) -> int:
-	if quantity <= 0:
-		return 0
+## Tries to add some of a material. Returns how many did NOT fit, so the
+## caller can leave those where they were. 0 means everything fitted.
+func add_items(material: ResourceType, amount: int) -> int:
+	if material == null or amount <= 0:
+		return amount if amount > 0 else 0
 
-	var remaining := quantity
+	var remaining: int = amount
 
-	# Try to add to existing stacks first
+	# Top up slots that already hold this material first, so a few pieces
+	# of wood do not each take their own slot.
 	for slot in slots:
 		if remaining <= 0:
 			break
-		if not slot.is_empty() and slot.resource_type == resource_type:
-			remaining = slot.add(resource_type, remaining)
+		if not slot.is_empty() and slot.resource_type == material:
+			remaining = slot.add(material, remaining)
 
-	# Then try to fill empty slots
+	# Whatever is left goes into empty slots.
 	for slot in slots:
 		if remaining <= 0:
 			break
 		if slot.is_empty():
-			remaining = slot.add(resource_type, remaining)
+			remaining = slot.add(material, remaining)
 
-	if remaining < quantity:
+	if remaining < amount:
 		inventory_changed.emit()
-
 	return remaining
 
 
-## Add coins to the inventory.
+## True if at least one more of this material would fit.
+func has_room_for(material: ResourceType) -> bool:
+	for slot in slots:
+		if slot.is_empty():
+			return true
+		if slot.resource_type == material and slot.quantity < material.stack_limit:
+			return true
+	return false
+
+
+## Adds coins. Coins never run out of room.
 func add_coins(amount: int) -> void:
 	if amount > 0:
 		coins += amount
 		inventory_changed.emit()
 
 
-## Get the quantity of a specific resource type.
-func get_quantity(resource_type: Resource) -> int:
-	var total := 0
+## How many of a material the player has, across all slots.
+func get_quantity(material: ResourceType) -> int:
+	var total: int = 0
 	for slot in slots:
-		if slot.resource_type == resource_type:
+		if not slot.is_empty() and slot.resource_type == material:
 			total += slot.quantity
 	return total
 
 
-## Check if there's enough of a resource to consume it.
-func has_enough(resource_type: Resource, quantity: int) -> bool:
-	return get_quantity(resource_type) >= quantity
+## True if the player has at least this many of a material.
+func has_enough(material: ResourceType, amount: int) -> bool:
+	return get_quantity(material) >= amount
 
 
-## Try to consume a resource. Returns true if successful.
-func consume(resource_type: Resource, quantity: int) -> bool:
-	if not has_enough(resource_type, quantity):
+## Takes some of a material out, for example to pay for a wall.
+## Returns false and takes nothing if there is not enough.
+func consume(material: ResourceType, amount: int) -> bool:
+	if not has_enough(material, amount):
 		return false
 
-	var remaining := quantity
+	var remaining: int = amount
 	for slot in slots:
 		if remaining <= 0:
 			break
-		if slot.resource_type == resource_type:
-			var taken := min(slot.quantity, remaining)
+		if not slot.is_empty() and slot.resource_type == material:
+			var taken: int = mini(slot.quantity, remaining)
 			slot.quantity -= taken
 			remaining -= taken
+			if slot.quantity == 0:
+				slot.clear()
 
 	inventory_changed.emit()
 	return true
 
 
-## Get the number of occupied slots.
+## How many slots have something in them.
 func get_occupied_slot_count() -> int:
-	var count := 0
+	var count: int = 0
 	for slot in slots:
 		if not slot.is_empty():
 			count += 1
 	return count
 
 
-## Check if the inventory is full.
+## True when every slot is used. A used slot may still have room for more
+## of the same material — use has_room_for() to ask about one material.
 func is_full() -> bool:
 	return get_occupied_slot_count() >= SLOT_COUNT
 
 
-## Clear all items from the inventory.
+## Empties the backpack and the coins.
 func clear() -> void:
 	for slot in slots:
-		slot.resource_type = null
-		slot.quantity = 0
+		slot.clear()
 	coins = 0
 	inventory_changed.emit()

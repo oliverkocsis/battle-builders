@@ -1,43 +1,64 @@
 class_name ResourceHUD
 extends CanvasLayer
 
-## Displays the player's collected resources and coins on screen.
-##
-## Shows a small HUD in the top-left corner with icons and quantities for
-## the player's resources (wood, stone, soil) and coins.
+## Shows the player's materials and coins in the top-left corner, and a
+## short message in the middle of the screen when something happens —
+## "+1 Wood" after collecting, or a warning when the backpack is full.
 
-@export var wood_resource: Resource
-@export var stone_resource: Resource
-@export var soil_resource: Resource
+## The player whose backpack is shown. Set in the Inspector of game.tscn.
+@export var player: Player
+
+@export var wood_resource: ResourceType
+@export var stone_resource: ResourceType
+@export var soil_resource: ResourceType
+
+## Shown when the player tries to collect with a full backpack.
+@export var inventory_full_text: String = "Your backpack is full!"
+
+## How long a message stays on screen, in seconds.
+@export var message_duration: float = 1.5
 
 @onready var wood_label: Label = $MarginContainer/VBoxContainer/WoodRow/Label
 @onready var stone_label: Label = $MarginContainer/VBoxContainer/StoneRow/Label
 @onready var soil_label: Label = $MarginContainer/VBoxContainer/SoilRow/Label
 @onready var coins_label: Label = $MarginContainer/VBoxContainer/CoinsRow/Label
-
-var player: Player
+@onready var message_label: Label = $MessageLabel
+@onready var message_timer: Timer = $MessageTimer
 
 
 func _ready() -> void:
-	player = get_tree().root.get_child(0).find_child("Player", true, false)
-	if player and player.inventory:
-		player.inventory.inventory_changed.connect(_on_inventory_changed)
-		_update_display()
-
-
-func _on_inventory_changed() -> void:
+	message_label.hide()
+	message_timer.timeout.connect(message_label.hide)
+	if player == null:
+		push_warning("ResourceHUD has no player set in the Inspector")
+		return
+	player.inventory.inventory_changed.connect(_update_display)
+	player.collected.connect(_on_player_collected)
+	player.inventory_full.connect(_on_inventory_full)
 	_update_display()
 
 
+## Shows a message for a moment, replacing any message already showing.
+func show_message(text: String) -> void:
+	message_label.text = text
+	message_label.show()
+	message_timer.start(message_duration)
+
+
 func _update_display() -> void:
-	if not player or not player.inventory:
-		return
-
+	var inventory := player.inventory
 	if wood_resource:
-		wood_label.text = "%dx" % player.inventory.get_quantity(wood_resource)
+		wood_label.text = str(inventory.get_quantity(wood_resource))
 	if stone_resource:
-		stone_label.text = "%dx" % player.inventory.get_quantity(stone_resource)
+		stone_label.text = str(inventory.get_quantity(stone_resource))
 	if soil_resource:
-		soil_label.text = "%dx" % player.inventory.get_quantity(soil_resource)
+		soil_label.text = str(inventory.get_quantity(soil_resource))
+	coins_label.text = str(inventory.coins)
 
-	coins_label.text = "%d coins" % player.inventory.coins
+
+func _on_player_collected(material: ResourceType, amount: int) -> void:
+	show_message("+%d %s" % [amount, material.display_name])
+
+
+func _on_inventory_full(_material: ResourceType) -> void:
+	show_message(inventory_full_text)

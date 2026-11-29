@@ -1,144 +1,106 @@
-# BB-008 through BB-011: Resource Collection System
+# BB-008 tot en met BB-011: Materialen verzamelen
 
-**Wat je hebt gebouwd**
+## Wat er nu in het spel zit
 
-Je hebt een compleet verzamelsysteem voor het spel gemaakt. Nu kun je:
-- Hout van bomen verzamelen
-- Steen van rotsen verzamelen
-- Deze materialen in je inventaris opslaan
-- De voorraad op het scherm zien
+- Bomen geven **hout**, rotsen geven **steen**.
+- Je verzamelt **expres**: loop naar een boom of rots, hij licht op, en druk op
+  **E** (toetsenbord) of de knop **Pak** (tablet). Elke druk geeft 1 stuk.
+- Is de boom of rots leeg, dan verdwijnt hij.
+- Gewoon langslopen doet niets. Bomen en rotsen zijn stevig: je loopt eromheen.
+- Linksboven zie je hoeveel hout, steen, aarde en munten je hebt.
+- Is je rugzak vol, dan zie je een melding en blijft de boom gewoon staan.
 
-**Hoe het werkt**
+## Hoe het werkt
 
-### ResourceType (BB-008)
-Een ResourceType is een "blueprint" voor een spelresource, zoals hout of steen. Net als CharacterBody2D een blauwdruk is voor hoe een personage zich beweegt, is ResourceType een blauwdruk voor hoe een resource zich gedraagt.
+### ResourceType – wat is een materiaal? (BB-008)
 
-Elk ResourceType definieert:
-- **id**: Een unieke naam ("wood", "stone", "soil") voor het opslaan
-- **display_name**: De naam voor het scherm ("Hout", "Steen", "Aarde")
-- **stack_limit**: Hoeveel items in één vakje passen (99)
+Elk materiaal is een bestandje in de map `data/`: `resource_wood.tres`,
+`resource_stone.tres` en `resource_soil.tres`. Open er een en kijk in de
+Inspector:
 
-**Ontdek het in Godot:**
-Open `data/resource_wood.tres` → je ziet alle eigenschappen in de Inspector.
+- **id** – de geheime naam voor het opslaan (`wood`). Niet veranderen!
+- **display_name** – de naam op het scherm (`Wood`).
+- **icon** – het plaatje linksboven.
+- **stack_limit** – hoeveel er in één vakje passen (99).
 
-### ResourceProvider (BB-009)
-ResourceProvider maakt Trees en Rocks collectible. Als de speler dichtbij komt, verzamelt hij automatisch het materiaal.
+### Collectable – iets waar je uit kunt verzamelen (BB-009)
 
-Dit werkt door:
-1. `area_entered` signaal → wordt afgegeven als iets de Area2D binnenkomt
-2. `_on_area_entered` → controleert of het de speler is
-3. `add_items` → voegt materiaal toe aan inventaris
-4. `queue_free()` → verwijdert de boom/rots uit het spel
+`scenes/world/collectable.gd` is één script voor *alles* wat je kunt
+verzamelen. De boom en de rots gebruiken allebei hetzelfde script; alleen de
+instellingen in de Inspector zijn anders:
 
-**Probeer dit uit:**
-- Open `scenes/world/tree.tscn` → selecteer het Tree-knooppunt
-- Verander `quantity` naar 10 in de Inspector → loop nu voorbij een boom → je krijgt 10 hout!
+- **resource_type** – welk materiaal (sleep een `.tres` hierheen).
+- **quantity** – hoeveel erin zit. Boom: 3, rots: 2.
+- **amount_per_collect** – hoeveel je per druk krijgt.
 
-### Inventory (BB-010)
-Inventory beheert wat je draagt. Het werkt als een list van vakjes:
-- 24 vakjes totaal
-- Elk vakje kan één soort materiaal bevatten
-- Materialen stapelen tot 99
+Het is een `StaticBody2D`: een ding dat niet beweegt maar wel in de weg staat.
 
-```gdscript
-var inventory := Inventory.new()
-var leftover := inventory.add_items(wood, 5)  # Voeg 5 hout toe
-var wood_count := inventory.get_quantity(wood) # Controleer hoeveel je hebt
-```
+### De speler kiest wat hij verzamelt
 
-**Hoe het werkt:**
-1. `add_items()` probeert eerst bestaande stapels vol te maken
-2. Dan vult het nieuwe lege vakjes
-3. Als de inventaris vol is, geeft het terug hoeveel niet paste
-4. `inventory_changed` signaal → vertelt de HUD dat het moet verversen
-
-**Ontdek het:**
-- Open `scenes/inventory.gd` → kijk naar `InventorySlot`-klasse
-- Dit is een klasse *binnen* een klasse — Inventory bevat InventorySlot
-
-### Resource HUD (BB-011)
-De HUD toont op het scherm hoeveel je hebt van elke resource en hoeveel munten.
+De speler heeft een onzichtbare cirkel om zich heen: de `InteractionArea`.
+Elke frame kijkt de speler welke boom of rots in die cirkel het dichtstbij is,
+en laat die oplichten. Druk je op Interact, dan vraagt de speler aan die boom:
+"stop wat in mijn rugzak".
 
 ```gdscript
-wood_label.text = "%dx" % player.inventory.get_quantity(wood_resource)
+if Input.is_action_just_pressed("interact"):
+	interact()
 ```
 
-Dit betekent: "Zet het aantal hout in het label, met een 'x' erachter."
+`is_action_just_pressed` betekent: "is de knop *net* ingedrukt?" Ingedrukt
+*houden* telt maar één keer. Zo verzamel je echt per druk.
 
-**Probeer dit uit:**
-- Ga dicht langs een boom → het aantal hout stijgt!
-- Open `scenes/ui/resource_hud.tscn` → verander de emoji's (🌳🪨🟫)
+### Inventory – de rugzak (BB-010)
 
----
+24 vakjes. In een vakje past één soort materiaal, tot 99 stuks. Krijg je hout,
+dan vult de rugzak eerst een vakje dat al hout heeft, en pas daarna een leeg
+vakje. Munten tellen apart en nemen geen vakje in.
 
-## Concept controle: Hoe weet de ResourceProvider welke speler het is?
+`add_items()` geeft terug hoeveel er **niet** pasten. Daardoor weet de boom
+hoeveel hout hij moet houden als je rugzak vol is: er gaat niets verloren.
 
-```gdscript
-var player := area.get_parent() as Player
-```
+### De HUD – wat je op het scherm ziet (BB-011)
 
-Dit vraagt: "Wat is het ouder-object van wat binnenkomt?" (In Godot heet dat get_parent). Dat is de Player. De `as Player` deel zegt "behandel dit als een Player" — als het niet echt een Player is, is het `null`.
+`scenes/ui/resource_hud.tscn` luistert naar een **signaal** van de rugzak:
+`inventory_changed`. Een signaal is een seintje: "Hé, er is iets veranderd!"
+De HUD hoeft dus niet steeds te kijken; hij krijgt bericht.
 
----
+## Zelf bekijken in Godot
 
-## Code inspecteren in Godot
+1. Open `scenes/world/tree.tscn` en klik op **Tree**. Rechts in de Inspector
+   zie je `Resource Type`, `Quantity` en `Amount Per Collect`.
+2. Open `scenes/player/player.tscn`, klik op **Player** en zoek
+   `Interaction Range`. Klik op **InteractionArea** om de cirkel te zien.
+3. Open `scenes/main/game.tscn`, klik op **ResourceHUD**. Bij `Player` zie je
+   dat de HUD weet bij welke speler hij hoort. Bij `Inventory Full Text` staat
+   de melding voor een volle rugzak.
 
-1. **Voeg resources toe aan een boom:**
-   - Klik op `scenes/world/tree.tscn`
-   - Selecteer "Tree" → kijk naar de Inspector rechts
-   - Zie je `resource_type`? → klik op de pijl → kies `res://data/resource_wood.tres`
-   - Zie je `quantity`? → zet het op 5
+## Testen
 
-2. **Test het inventarissysteem:**
-   - Start het spel (F5)
-   - Loop voorbij bomen en rotsen
-   - Zie je de nummers bovenlinks stijgen?
+1. Druk op **F5**.
+2. Loop naar een boom. Licht hij op? Druk op **E**. Zie je "+1 Wood" en gaat
+   het getal linksboven omhoog?
+3. Druk nog twee keer. Verdwijnt de boom?
+4. Loop tegen een boom aan zonder op E te drukken. Je krijgt niets en je loopt
+   er niet doorheen.
 
-3. **Vul de inventaris helemaal vol:**
-   - Bewaar wat bomen/rotsen totdat het inventaris vol is
-   - Wat gebeurt er als je nog meer probeert te verzamelen? → De resterende items worden niet opgeraapt
+## Drie experimenten
 
----
+1. **Een reuzenboom:** sleep in `village_map.tscn` een boom naar een plek en
+   zet bij die ene boom `Quantity` op 20. Hoe lang moet je hakken?
+2. **Lange armen:** zet `Interaction Range` van de speler op 200. Van hoe ver
+   kun je nu verzamelen? Is dat leuker of juist te makkelijk?
+3. **Gouden stenen:** open `data/resource_stone.tres` en sleep
+   `assets/ui/icon_coin.png` naar het veld `Icon`. Wat zie je nu linksboven?
+   Verander `Display Name` ook eens, en verzamel een steen: welke tekst
+   verschijnt er?
 
-## Interessante experimenten
+## Leeruitdaging (optioneel)
 
-1. **Maak "magische stenen" die veel meer opleveren:**
-   - Voeg een nieuwe Rock toe aan de kaart
-   - Kies `resource_type` = Stone
-   - Zet `quantity` = 50
-   - Verzamel het → je krijgt 50 steen ineens!
+Maak een **steen-boom**: een boom die steen geeft in plaats van hout. Je hoeft
+hiervoor geen code te schrijven.
 
-2. **Verander de grootte van het inventaris:**
-   - Open `scenes/inventory.gd`
-   - Vind `const SLOT_COUNT: int = 24`
-   - Verander het naar 48
-   - Nu kun je twee keer zoveel dragen!
+Hints, één voor één:
 
-3. **Maak een goud-resource:**
-   - Maak `data/resource_gold.tres` als kopie van resource_wood.tres
-   - Verander `id` naar "gold" en `display_name` naar "Gold"
-   - Voeg het toe aan de ResourceHUD in `scenes/ui/resource_hud.gd`
-   - Maak een Rock in het spel die goud geeft in plaats van steen
-
----
-
-## Optionele leeruitdaging
-
-**Waar wordt het inventaris gemaakt?**
-
-Zoek in `scenes/player/player.gd` naar waar de Inventory wordt aangemaakt. Wat zou gebeuren als je `Inventory.new()` twee keer zou aanroepen, op twee verschillende plekken? Wat is het verschil tussen:
-
-```gdscript
-var inv1 = Inventory.new()
-var inv2 = Inventory.new()
-```
-
-en
-
-```gdscript
-var inv = Inventory.new()
-var inv1 = inv
-var inv2 = inv
-```
-
-(Tip: Speel in Godot en verzamel één keer wat hout. Welke inventaris groeide?)
+1. Welk veld in de Inspector bepaalt *welk* materiaal een boom geeft?
+2. Kun je één boom in de kaart anders instellen dan alle andere bomen?

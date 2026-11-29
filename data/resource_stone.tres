@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="ResourceType" load_steps=2 format=3 uid="uid://d1dmbwbqkjnxs"]
+[gd_resource type="Resource" script_class="ResourceType" load_steps=3 format=3 uid="uid://d1dmbwbqkjnxs"]
 
 [ext_resource type="Script" path="res://data/resource_type.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://pih4y7dfme0r" path="res://assets/ui/icon_stone.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_script")
 id = "stone"
 display_name = "Stone"
 description = "Used for building stone structures."
+icon = ExtResource("2_icon")
 stack_limit = 99

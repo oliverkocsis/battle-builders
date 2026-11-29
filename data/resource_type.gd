@@ -1,24 +1,28 @@
 class_name ResourceType
 extends Resource
 
-## Defines a game resource: wood, stone, soil.
+## Defines a game material: wood, stone, soil.
 ##
-## Resources are stackable items. Each ResourceType defines:
-## - A unique name and ID
-## - Display name and description (for the UI)
-## - How many items can stack in one inventory slot
+## Each material is one .tres file in the data folder. Open one in the
+## Inspector to change its name, picture or how many fit in one slot.
+## Making a new material is as simple as duplicating a .tres file.
 
-## Unique identifier for this resource type. Used in saves and lookups.
+## Unique identifier for this material. Used in save files, so never change
+## it once players have saved games. The name on screen can change freely.
 @export var id: String
 
-## Name shown in the UI: "Wood", "Stone", "Soil".
+## Name shown in the game: "Wood", "Stone", "Soil".
 @export var display_name: String
 
 ## Short description: "Used for building wooden structures."
 @export var description: String
 
-## Maximum number of items that can stack in one inventory slot.
+## The small picture shown in the HUD.
+@export var icon: Texture2D
+
+## Maximum number that can stack in one inventory slot.
 @export var stack_limit: int = 99
+
 
 func _to_string() -> String:
 	return display_name

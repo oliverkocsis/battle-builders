@@ -5,6 +5,7 @@ extends CharacterBody2D
 ##
 ## Reads movement from the InputMap actions (move_up, move_down, move_left,
 ## move_right and sprint), moves the body, and picks the matching animation.
+## Pressing the interact action collects from the nearest tree or rock.
 ## Every value a designer might want to tune is exported, so it can be changed
 ## in the Inspector while the game is running.
 
@@ -20,14 +21,26 @@ extends CharacterBody2D
 ## How quickly the player stops. Higher stops sooner.
 @export var friction: float = 1400.0
 
-## Distance at which the player can collect resources, in pixels.
-@export var collection_range: float = 50.0
+## How close the player must be to collect from something, in pixels.
+@export var interaction_range: float = 64.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
-@onready var collection_area: Area2D = $CollectionArea
+@onready var interaction_area: Area2D = $InteractionArea
+@onready var interaction_shape: CollisionShape2D = $InteractionArea/CollisionShape2D
 
-## The player's inventory.
-var inventory: Inventory
+## Emitted when the player collects some material.
+signal collected(material: ResourceType, amount: int)
+
+## Emitted when the player tries to collect but the backpack has no room.
+signal inventory_full(material: ResourceType)
+
+## The player's backpack. It is made straight away, so other nodes can use
+## it in their own _ready().
+var inventory: Inventory = Inventory.new()
+
+## The collectable that pressing Interact would use right now, or null.
+## It is shown brighter so the player can see it.
+var interaction_target: Collectable = null
 
 ## The direction the player is facing, used to pick the idle animation.
 ## Starts facing down, towards the camera.
@@ -35,10 +48,25 @@ var facing: Vector2 = Vector2.DOWN
 
 
 func _ready() -> void:
-	inventory = Inventory.new()
+	# The Inspector value decides the size of the circle that finds trees
+	# and rocks, so changing interaction_range really changes the reach.
+	var circle := interaction_shape.shape as CircleShape2D
+	if circle:
+		circle.radius = interaction_range
+	# Keep this on. Trees and rocks never move, and Godot only checks a
+	# non-moving object against an area if that area is "monitorable".
+	# Turning it off makes the player unable to find anything to collect.
+	interaction_area.monitorable = true
 
 
 func _physics_process(delta: float) -> void:
+	_move(delta)
+	_update_interaction_target()
+	if Input.is_action_just_pressed("interact"):
+		interact()
+
+
+func _move(delta: float) -> void:
 	var direction := _read_movement_input()
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else movement_speed
 
@@ -51,6 +79,40 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_animation(direction)
+
+
+## Collects from whatever is highlighted. Called when interact is pressed.
+func interact() -> void:
+	if interaction_target == null:
+		return
+	var material := interaction_target.resource_type
+	var added := interaction_target.collect_into(inventory)
+	if added > 0:
+		collected.emit(material, added)
+	else:
+		inventory_full.emit(material)
+
+
+## Finds the closest collectable within reach and highlights it.
+func _update_interaction_target() -> void:
+	var closest: Collectable = null
+	var closest_distance := INF
+	for body in interaction_area.get_overlapping_bodies():
+		var collectable := body as Collectable
+		if collectable == null or collectable.is_queued_for_deletion():
+			continue
+		var distance := global_position.distance_to(collectable.global_position)
+		if distance < closest_distance:
+			closest = collectable
+			closest_distance = distance
+
+	if closest == interaction_target:
+		return
+	if is_instance_valid(interaction_target):
+		interaction_target.set_highlighted(false)
+	interaction_target = closest
+	if interaction_target:
+		interaction_target.set_highlighted(true)
 
 
 ## Turns the four movement actions into a single direction vector.

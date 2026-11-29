@@ -153,3 +153,47 @@ circle(132, (255, 255, 255, 140), (255, 255, 255, 230), 3, "button_large_pressed
 circle(104, (255, 255, 255, 130), (255, 255, 255, 220), 3, "button_small_pressed.png")
 
 print("touch control art written")
+
+# ------------------------------------------------------- resource icons
+# Small 16x16 icons for the HUD. Each ResourceType points at its icon, so
+# a new picture only needs a new file, not a code change.
+#
+# Emoji are not used for these: the web build's built-in font has no emoji,
+# so they would show up as empty boxes in the browser.
+def icon16(name, draw_fn):
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    draw_fn(ImageDraw.Draw(im))
+    im.save(os.path.join(UI, name))
+
+
+def draw_wood(d):
+    d.rounded_rectangle([1, 5, 14, 11], radius=3, fill=(122, 84, 52))
+    d.ellipse([10, 5, 15, 11], fill=(196, 156, 104))
+    d.ellipse([11, 7, 13, 9], fill=(150, 108, 66))
+    d.line([(3, 7), (8, 7)], fill=(100, 68, 42))
+
+
+def draw_stone(d):
+    d.polygon([(2, 13), (3, 7), (8, 3), (13, 6), (14, 13)], fill=(132, 136, 144))
+    d.polygon([(3, 7), (8, 3), (9, 8), (5, 9)], fill=(166, 170, 178))
+
+
+def draw_soil(d):
+    d.ellipse([1, 6, 15, 14], fill=(134, 101, 68))
+    d.ellipse([4, 4, 11, 10], fill=(150, 115, 80))
+    d.point((5, 11), fill=(110, 82, 54))
+    d.point((10, 9), fill=(110, 82, 54))
+
+
+def draw_coin(d):
+    d.ellipse([2, 2, 13, 13], fill=(232, 186, 58))
+    d.ellipse([4, 4, 11, 11], fill=(250, 214, 96))
+    d.line([(7, 5), (7, 10)], fill=(200, 150, 40))
+
+
+icon16("icon_wood.png", draw_wood)
+icon16("icon_stone.png", draw_stone)
+icon16("icon_soil.png", draw_soil)
+icon16("icon_coin.png", draw_coin)
+
+print("resource icons written")

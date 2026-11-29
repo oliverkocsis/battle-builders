@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built. Gameplay (gathering, building, digging, combat, the Slime King, saving) is next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, and you can collect wood and stone into a backpack. Building, digging, combat, the Slime King and saving are next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
 
 ---
 
@@ -26,11 +26,12 @@ The game is playable in any modern browser — no installation, no account:
 
 It is designed for tablets, and also works with keyboard and mouse on a computer.
 
-Right now you can walk around the village, the forest, the rocky area and the boss clearing. The things to fight and build with are still being added.
+Right now you can walk around the village, the forest, the rocky area and the boss clearing, and collect wood from trees and stone from rocks. Walk up to one — it lights up — and press **Interact**. The things to fight and build with are still being added.
 
 On a tablet, drag anywhere in the bottom-left corner to walk — the joystick
-appears under your thumb. The buttons on the right are wired up and ready for
-the actions that come with the next tasks.
+appears under your thumb. The **Pak** button collects from the tree or rock
+that is lit up. The other buttons are wired up and ready for the actions that
+come with the next tasks.
 
 ---
 
@@ -62,7 +63,8 @@ If you are implementing something, read the **V0.1 Build Brief**. The other docu
 2. Open the project in the Godot Editor.
 3. Press **F5** to run.
 
-Move with **W/A/S/D** or the arrow keys, and hold **Shift** to sprint.
+Move with **W/A/S/D** or the arrow keys, hold **Shift** to sprint, and press
+**E** to collect from the tree or rock that is lit up.
 
 The on-screen touch controls only appear on a device with a touch screen. To
 see them on a computer, select the `TouchControls` node in `game.tscn` and set
@@ -71,7 +73,9 @@ see them on a computer, select the `TouchControls` node in `game.tscn` and set
 ### Running the tests
 
 A headless smoke test checks that the player moves, that solid tiles and trees
-block movement, that the camera follows, and that the input actions exist:
+block movement, that the camera follows, that the input actions exist, that the
+backpack stacks and pays out materials correctly, and that collecting only
+happens when Interact is pressed:
 
 ```sh
 godot --headless --path . --script tests/smoke_test.gd

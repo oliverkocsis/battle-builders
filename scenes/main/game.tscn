@@ -15,4 +15,5 @@ script = ExtResource("0_script")
 
 [node name="TouchControls" parent="." instance=ExtResource("3_touch")]
 
-[node name="ResourceHUD" parent="." instance=ExtResource("4_hud")]
+[node name="ResourceHUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("4_hud")]
+player = NodePath("../Player")

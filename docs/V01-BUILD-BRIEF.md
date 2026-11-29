@@ -128,7 +128,7 @@ Two simple attacks plus the ability to summon smaller slimes. The ground attack 
 
 - Materials stack up to 99 per slot.
 - Tools and weapons occupy individual slots.
-- Resources are collected automatically when the player walks near them.
+- Collecting is deliberate, never automatic: the player stands next to a tree, rock or other collectable object and presses Interact. Each press gives material; the object disappears when it is empty. *(Changed 2026-11-29 at the project owner's request; previously "collected automatically when the player walks near them".)*
 - A full inventory prevents collection and shows a clear message.
 - Coins are tracked separately and do not occupy inventory space.
 
