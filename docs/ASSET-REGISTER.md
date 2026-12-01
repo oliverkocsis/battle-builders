@@ -18,7 +18,7 @@ Update this file in the same change that imports the asset — not afterwards.
 | Placeholder player character | `assets/characters/player.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder touch-control buttons | `assets/ui/button_*.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder resource icons | `assets/ui/icon_wood.png`, `icon_stone.png`, `icon_soil.png`, `icon_coin.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
-| Placeholder construction tiles (wooden wall, stone wall, wooden floor) | `assets/environments/construction_tiles.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Placeholder construction tiles (wooden wall, stone wall, wooden floor, stone path) | `assets/environments/construction_tiles.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder dismantle (hammer) icon | `assets/ui/icon_dismantle.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Game icon | `icon.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 

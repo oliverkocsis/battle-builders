@@ -1,8 +1,8 @@
 # Product
 
-Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build, dig and fight — and reshape the battlefield while the fight is happening.
+Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build and fight — and reshape the battlefield while the fight is happening.
 
-This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure. Digging, combat, the Slime King boss, saving and the rest of V0.1 are specified and sequenced in [BACKLOG.md](BACKLOG.md) until each is released, at which point it is folded in here. The full long-term vision beyond V0.1 — multiple regions, a permanent base, vehicles and machines, multiplayer — is likewise sequenced in BACKLOG.md and out of scope here.
+This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure. Combat, the Slime King boss, saving and the rest of V0.1 are specified and sequenced in [BACKLOG.md](BACKLOG.md) until each is released, at which point it is folded in here. The full long-term vision beyond V0.1 — multiple regions, a permanent base, vehicles and machines, multiplayer — is likewise sequenced in BACKLOG.md and out of scope here.
 
 ## Product Definition
 
@@ -16,11 +16,11 @@ Children aged 8–14 and their friends, playing on a tablet in a browser. The de
 
 ### Existing Alternatives
 
-Minecraft (building, digging, exploration) and Brawl Stars (combat, unlocking, cooperative play) each provide half of the experience the designers want, in separate games.
+Minecraft (building, exploration) and Brawl Stars (combat, unlocking, cooperative play) each provide half of the experience the designers want, in separate games.
 
 ### Value Proposition
 
-A single game where building and digging are not just creative tools but tactical options during combat — players reshape the battlefield while the fight is happening.
+A single game where building is not just a creative tool but a tactical option during combat — players reshape the battlefield while the fight is happening.
 
 ### Solution
 
@@ -28,7 +28,7 @@ A top-down 2D tile-based world, played with touch controls on a tablet (and keyb
 
 ### Success Criteria
 
-A child opens the published GitHub Pages URL on a tablet, collects wood and stone by touch, builds walls, digs terrain, fights slimes, defeats the Slime King, and their progress is still there when they reopen the page. This is the target for V0.1; see [BACKLOG.md](BACKLOG.md) for what is still needed to reach it.
+A child opens the published GitHub Pages URL on a tablet, collects wood and stone by touch, builds walls and bridges, fights slimes, defeats the Slime King, and their progress is still there when they reopen the page. This is the target for V0.1; see [BACKLOG.md](BACKLOG.md) for what is still needed to reach it.
 
 ### Scope
 
@@ -38,11 +38,11 @@ Released so far:
 - One playable character with eight-directional movement and a top-down camera.
 - Wood and stone resources, collected deliberately (not by walking past).
 - An inventory with stacking and a resource HUD.
-- Building and removing wooden walls, stone walls and wooden floors.
+- Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): soil collection via digging, a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, and sound/effects.
+Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, and sound/effects.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
@@ -52,7 +52,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 - Character customization.
 - Advanced crafting, complex economy.
 - Procedurally generated worlds.
-- Underground floors — digging modifies terrain on the current map only.
+- Digging, tunnels and underground floors — the map's terrain is fixed; players reshape it only by building and removing walls, floors and paths on the surface.
 - Large permanent bases.
 - Special abilities.
 - Advanced lighting and animation.
@@ -74,7 +74,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
 ### Resources and Inventory
 
-- Materials: wood (from trees), stone (from rocks). Soil, collected by digging, is not yet released — see [BACKLOG.md](BACKLOG.md).
+- Materials: wood (from trees), stone (from rocks).
 - Collecting is deliberate: the player stands next to a tree, rock or other collectable object and presses Interact (**Pak** / E). Each press gives one unit of material; the object disappears when empty. Walking past does nothing.
 - Materials stack up to 99 per slot. Tools and weapons occupy individual slots. A full inventory prevents collection and shows a clear message.
 - A resource HUD displays collected materials, updated by an inventory-changed signal.
@@ -88,8 +88,9 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - The tile in front of the player (in the direction they are facing) highlights green if buildable, red with a cross if not.
 - **Zet** (F / tablet button) places the selected block on the highlighted tile, consuming the required materials.
 - **Pak** (E / tablet button) on a block the player built takes it down and refunds all its materials; there is no separate take-down control.
-- Buildable: wooden walls (2 wood), stone walls (3 stone), wooden floors (1 wood). Walls block movement; floors do not.
-- A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance), the ground type is not buildable (not grass/soil/path), something already occupies the cell, or there are insufficient materials.
+- Buildable: wooden walls (2 wood), stone walls (3 stone), wooden floors (1 wood), stone paths (2 stone). Walls block movement; floors and paths do not.
+- Wooden floors and stone paths may also be built on water, bridging it; taking the floor or path back down makes the water block movement again, exactly as it did before.
+- A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance), the ground type is not buildable (not grass/soil/path, or water for a wall), something already occupies the cell, or there are insufficient materials.
 - A player can wall themselves in on up to eight sides but is never permanently trapped: facing a wall they built and pressing Pak always takes it down.
 - A key-help panel on desktop shows the current key bindings, read live from the Input Map.
 
@@ -97,7 +98,7 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 
 - A resource HUD shows collected materials (see Resources and Inventory above).
 - All in-game text is in Dutch.
-- Health, coins, a current-objective display, digging, combat, the Slime King boss, respawn and saving are not yet released — see [BACKLOG.md](BACKLOG.md).
+- Health, coins, a current-objective display, combat, the Slime King boss, respawn and saving are not yet released — see [BACKLOG.md](BACKLOG.md).
 
 ## Business Rules
 

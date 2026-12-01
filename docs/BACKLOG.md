@@ -18,15 +18,16 @@ What needs to be done?
 
 One small village map, collectible materials, buildable walls and floors, destructible terrain, and one enemy that responds to the changing environment. Full definition in [PRODUCT.md](PRODUCT.md). BB-001 through BB-015 are implemented — see `docs/changelog/unreleased/` for their change request records. The stories below are what remains before V0.1 can be released.
 
-### BB-016 — Implement digging
+### BB-016 — Implement stone paths and water bridges
 
 **Context**
-Digging is one of the three core verbs (build, dig, fight) and is still missing. It lets the player remove diggable terrain (soil, in V0.1) and collect the material, the same way collectables already work for trees and rocks.
+Digging soil is cut from V0.1: the game is viewed top-down, so there is no "underneath" a dug tile to show, and the designers would rather spend this slot on a second floor material and water crossings. The player still gathers wood and stone the same way (cutting trees, mining rocks with Pak), and now has a second, sturdier floor option, plus the ability to build floors over water.
 
 **Requirements**
-- Remove diggable terrain on Interact/Pak, within interaction range, and award the configured material.
-- Update collision and enemy navigation immediately when terrain is removed.
-- Follows the same deliberate-action rule as collecting: no automatic digging by walking over terrain.
+- Add a new buildable floor, "Stenen pad" (stone path), costing 2 stone, alongside the existing wooden floor. It does not block movement, same as the wooden floor.
+- Both wooden floors and stone paths may be built on water tiles as well as the existing buildable ground, to form bridges.
+- Building a floor on water makes that tile walkable; taking the floor back down (Pak, refunding materials, as with any other built block) restores the original water tile and its collision, exactly as removing a floor on land reveals the ground beneath it.
+- Update collision (and, once BB-021 lands, enemy navigation) immediately when a floor is built or removed on water.
 
 ### BB-017 — Implement quick-access toolbar
 
@@ -177,11 +178,11 @@ The original pitch from the game designers (Aron, Samuel and Ole), translated to
 >
 > At your base you can also design, build and improve your own machines and vehicles.
 >
-> During fights you can change the world. You can build walls to protect yourself and your friends, dig tunnels to reach secret places, and break down obstacles to open new paths.
+> During fights you can change the world. You can build walls to protect yourself and your friends, and break down obstacles to open new paths.
 >
 > Together with friends you can defeat big monsters. Each region has its own final boss. When you defeat it, you unlock a new region with new materials, monsters, vehicles and possibilities.
 >
-> You can also compete against other players in special arenas where everyone can build, dig and fight.
+> You can also compete against other players in special arenas where everyone can build and fight.
 >
 > The biggest and strongest monster is the giant Stone Bear.
 >
@@ -192,7 +193,6 @@ The original pitch from the game designers (Aron, Samuel and Ole), translated to
 | Activity | What you can do |
 |---|---|
 | Build | Make houses, castles, walls, towers, bridges and secret bases. |
-| Dig | Dig tunnels, discover caves and find valuable materials. |
 | Discover | Find new areas, hidden treasures and special monsters. |
 | Fight | Battle monsters and large bosses, alone or with friends. |
 | Design | Assemble your own machines and vehicles from different parts. |
@@ -274,14 +274,6 @@ Base buildings must survive between sessions.
 
 **Requirements**
 - Save and restore buildings at the base.
-
-### Underground floors
-
-**Context**
-The original concept calls for stairs and tunnels beneath the base; this is explicitly deferred past V0.1.
-
-**Requirements**
-- Construct stairs and excavate tunnels as separate underground floors connected to the surface.
 
 ## Phase 3 — Campaign and additional content
 
@@ -442,10 +434,10 @@ Co-op requires players to see each other.
 ### Shared terrain
 
 **Context**
-Building and digging must be consistent for every player in the session.
+Building must be consistent for every player in the session.
 
 **Requirements**
-- Synchronize building and digging across clients.
+- Synchronize building and removal across clients.
 
 ### Shared combat
 
@@ -534,10 +526,10 @@ Fair competition requires a level playing field regardless of campaign progress.
 ### Arena construction
 
 **Context**
-Building/digging as tactics should also apply in competitive play.
+Building as a tactic should also apply in competitive play.
 
 **Requirements**
-- Allow building and digging during matches.
+- Allow building and removal during matches.
 
 ### Game modes
 

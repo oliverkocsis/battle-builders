@@ -201,10 +201,10 @@ print("resource icons written")
 # ------------------------------------------------------ construction tiles
 # One row of 32x32 tiles the player can build. Column order matters: each
 # BuildingDefinition in data/ points at its tile by atlas coordinate.
-#   0 wooden wall   1 stone wall   2 wooden floor
-# Walls have a lighter top face so they read as standing up; the floor is
-# flat and has no outline, so it reads as lying on the ground.
-build = Image.new("RGBA", (TILE * 3, TILE), (0, 0, 0, 0))
+#   0 wooden wall   1 stone wall   2 wooden floor   3 stone path
+# Walls have a lighter top face so they read as standing up; the floors are
+# flat and have no outline, so they read as lying on the ground.
+build = Image.new("RGBA", (TILE * 4, TILE), (0, 0, 0, 0))
 d = ImageDraw.Draw(build)
 
 # Wooden wall: vertical planks under a lighter top.
@@ -238,6 +238,17 @@ for y in range(7, 32, 8):
 for i, y in enumerate(range(0, 32, 8)):
     seam = x0 + (10 if i % 2 == 0 else 22)
     d.line([(seam, y), (seam, y + 6)], fill=(160, 120, 76))
+
+# Stone path: flat grey flagstones with dark mortar seams, no outline.
+x0 = TILE * 3
+d.rectangle([x0, 0, x0 + 31, 31], fill=(146, 150, 158))
+d.rectangle([x0, 0, x0 + 14, 14], fill=(184, 188, 196))
+d.rectangle([x0 + 16, 0, x0 + 31, 15], fill=(146, 150, 158))
+d.rectangle([x0, 16, x0 + 14, 31], fill=(146, 150, 158))
+d.rectangle([x0 + 15, 16, x0 + 31, 31], fill=(184, 188, 196))
+d.line([(x0, 15), (x0 + 31, 15)], fill=(64, 66, 74))
+d.line([(x0 + 15, 0), (x0 + 15, 31)], fill=(64, 66, 74))
+speckle(d, x0, 0, [(92, 96, 104)], 14, seed=4)
 build.save(os.path.join(ROOT, "environments", "construction_tiles.png"))
 
 # Dismantle icon for the building menu: a little hammer.

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3 uid="uid://bbbuildstonepath"]
+
+[ext_resource type="Script" path="res://data/building_definition.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cn0b675b083rp" path="res://assets/environments/construction_tiles.png" id="2_tiles"]
+[ext_resource type="Resource" uid="uid://d1dmbwbqkjnxs" path="res://data/resource_stone.tres" id="3_material"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_tiles")
+region = Rect2(96, 0, 32, 32)
+
+[resource]
+script = ExtResource("1_script")
+id = "stone_path"
+display_name = "Stenen pad"
+icon = SubResource("AtlasTexture_icon")
+cost_material = ExtResource("3_material")
+cost_amount = 2
+tile_atlas_coords = Vector2i(3, 0)

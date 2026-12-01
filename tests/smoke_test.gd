@@ -294,6 +294,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	var wooden_wall: BuildingDefinition = load("res://data/building_wooden_wall.tres")
 	var stone_wall: BuildingDefinition = load("res://data/building_stone_wall.tres")
 	var wooden_floor: BuildingDefinition = load("res://data/building_wooden_floor.tres")
+	var stone_path: BuildingDefinition = load("res://data/building_stone_path.tres")
 	var Check := ConstructionController.Check
 
 	print("\n--- building: definitions ---")
@@ -303,7 +304,13 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		wooden_wall.cost_material == wood and wooden_wall.cost_amount == 2)
 	check("a stone wall costs 3 stone",
 		stone_wall.cost_material == stone and stone_wall.cost_amount == 3)
-	check("names are in Dutch", wooden_wall.display_name == "Houten muur" and wood.display_name == "Hout")
+	check("a stone path costs 2 stone",
+		stone_path.cost_material == stone and stone_path.cost_amount == 2)
+	check("names are in Dutch",
+		wooden_wall.display_name == "Houten muur" and wood.display_name == "Hout"
+			and stone_path.display_name == "Stenen pad")
+	check("the stone path is not solid, like the wooden floor",
+		not construction.is_solid(stone_path))
 	check("walls are solid and the floor is not",
 		construction.is_solid(wooden_wall) and construction.is_solid(stone_wall)
 			and not construction.is_solid(wooden_floor))
@@ -322,7 +329,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	await _send_action("choose_building")
 	check("Bouw opens the list", construction.is_choosing and panel.chooser.visible)
 	check("the list has a card for each building and one for nothing (%d)" % panel.cards.get_child_count(),
-		panel.cards.get_child_count() == 4)
+		panel.cards.get_child_count() == 5)
 	check("opening the list chooses the wooden wall", construction.selected_building == wooden_wall)
 	check("the hint explains the keys ('%s')" % panel.hint.text,
 		panel.hint.text == "Kies met A en D · klaar met Q")
@@ -332,12 +339,16 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	await _send_action("move_right")
 	check("right again the wooden floor", construction.selected_building == wooden_floor)
 	await _send_action("move_right")
+	check("right again the stone path", construction.selected_building == stone_path)
+	await _send_action("move_right")
 	check("right again nothing", construction.selected_building == null)
 	check("protected zones hide again", not zones[0].visible)
 	await _send_action("move_right")
 	check("right again goes round to the wooden wall", construction.selected_building == wooden_wall)
 	await _send_action("move_left")
 	check("left goes back round to nothing", construction.selected_building == null)
+	await _send_action("move_left")
+	check("left again the stone path", construction.selected_building == stone_path)
 	await _send_action("move_left")
 	check("left again the wooden floor", construction.selected_building == wooden_floor)
 	var standing := player.global_position
@@ -513,6 +524,66 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	for around in ring:
 		construction.try_dismantle(around)
 	check("and all 16 wood came back", inventory.get_quantity(wood) == 16)
+
+	print("\n--- building: bridges over water ---")
+	var water_cell := Vector2i(-1, -1)
+	var ground: TileMapLayer = map.get_node("GroundLayer")
+	var used: Rect2i = ground.get_used_rect()
+	for y in range(used.position.y, used.position.y + used.size.y):
+		for x in range(used.position.x, used.position.x + used.size.x):
+			var candidate := Vector2i(x, y)
+			var data := ground.get_cell_tile_data(candidate)
+			if data != null and String(data.get_custom_data("terrain_type")) == "water":
+				water_cell = candidate
+				break
+		if water_cell != Vector2i(-1, -1):
+			break
+	check("the map has a water tile to test bridges on", water_cell != Vector2i(-1, -1))
+
+	inventory.clear()
+	inventory.add_items(wood, 5)
+	inventory.add_items(stone, 5)
+	await _place_player(player, construction.cell_to_world(water_cell) + Vector2(0, 60), Vector2.UP)
+	check("a wall can't be built on water",
+		construction.check_build(wooden_wall, water_cell) == Check.BAD_GROUND)
+	check("a wooden floor can be built on water",
+		construction.check_build(wooden_floor, water_cell) == Check.OK)
+	check("a stone path can be built on water",
+		construction.check_build(stone_path, water_cell) == Check.OK)
+
+	# Approaching from the south, the far (north) edge of the water cell is
+	# the last y a blocked player could possibly reach; past it means they
+	# crossed clean through, which is only possible once it is bridged.
+	var far_edge: float = construction.cell_to_world(water_cell).y - 16.0
+
+	await _place_player(player, construction.cell_to_world(water_cell) + Vector2(0, 30), Vector2.UP)
+	await _drive(player, Vector2.UP, 30)
+	check("water blocks the player before a bridge is built (y=%.0f, edge at %.0f)"
+			% [player.global_position.y, far_edge],
+		player.global_position.y > far_edge)
+
+	inventory.clear()
+	inventory.add_items(stone, 2)
+	check("building a stone path on water succeeds", construction.try_build(stone_path, water_cell))
+	check("the water tile cell is now walkable",
+		ground.get_cell_alternative_tile(water_cell) == ConstructionController.BRIDGED_ALTERNATIVE_ID)
+
+	await _place_player(player, construction.cell_to_world(water_cell) + Vector2(0, 30), Vector2.UP)
+	await _drive(player, Vector2.UP, 30)
+	check("the player can walk across the bridge (y=%.0f, past edge at %.0f)"
+			% [player.global_position.y, far_edge],
+		player.global_position.y < far_edge)
+
+	construction.try_dismantle(water_cell)
+	check("taking the bridge back down refunds the stone", inventory.get_quantity(stone) == 2)
+	check("the water tile is solid again",
+		ground.get_cell_alternative_tile(water_cell) == 0)
+
+	await _place_player(player, construction.cell_to_world(water_cell) + Vector2(0, 30), Vector2.UP)
+	await _drive(player, Vector2.UP, 30)
+	check("water blocks the player again after the bridge is removed",
+		player.global_position.y > far_edge)
+	inventory.clear()
 
 	print("\n--- building: the tablet buttons ---")
 	var touch: TouchControls = game.get_node("TouchControls")

@@ -178,6 +178,16 @@ Every imported asset must carry a license permitting public redistribution, and 
 
 If you fork this project, check the [Asset Register](docs/ASSET-REGISTER.md) before redistributing — individual assets may carry attribution or share-alike obligations that MIT does not.
 
+### AI-generated content
+
+This project is developed with AI assistance — code, and visual assets such as
+textures and sprites, are created with the help of AI tools and then reviewed
+and edited by hand. Some placeholder or generated art may resemble existing
+games, characters or media; any such resemblance is unintentional, not a
+reference or homage, and not sanctioned by or affiliated with the original
+rightsholders. If you believe a specific asset is too close to existing
+copyrighted or trademarked work, open an issue and it will be replaced.
+
 ---
 
 ## Privacy

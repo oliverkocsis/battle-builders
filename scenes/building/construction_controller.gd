@@ -54,6 +54,17 @@ enum Check {
 ## in data/terrain_tileset.tres.
 @export var buildable_ground: PackedStringArray = ["grass", "soil", "path"]
 
+## Floors (non-solid buildings) may additionally be built on these kinds of
+## ground, bridging them. Water starts solid; building a floor over it swaps
+## in a walkable alternative tile, and taking the floor back down swaps the
+## solid water tile back.
+@export var bridgeable_ground: PackedStringArray = ["water"]
+
+## The alternative tile id water (and other bridgeable ground) switches to
+## while a floor is built over it, to stop blocking the player. Alternative 0
+## is the original, solid tile.
+const BRIDGED_ALTERNATIVE_ID := 1
+
 ## Things that stop a wall being built on top of them: the player, enemies,
 ## and trees and rocks.
 @export_flags_2d_physics var walls_blocked_by: int = 1 | 4 | 16
@@ -274,6 +285,7 @@ func try_build(building: BuildingDefinition, cell: Vector2i) -> bool:
 	player.inventory.consume(building.cost_material, building.cost_amount)
 	construction_layer.set_cell(cell, 0, building.tile_atlas_coords)
 	player_built[cell] = building
+	_set_bridged(cell, true)
 	built.emit(building, cell)
 	construction_changed.emit(cell)
 	return true
@@ -289,6 +301,7 @@ func try_dismantle(cell: Vector2i) -> bool:
 	var building: BuildingDefinition = player_built[cell]
 	construction_layer.erase_cell(cell)
 	player_built.erase(cell)
+	_set_bridged(cell, false)
 	player.inventory.add_items(building.cost_material, building.cost_amount)
 	dismantled.emit(building, cell)
 	construction_changed.emit(cell)
@@ -306,7 +319,7 @@ func check_build(building: BuildingDefinition, cell: Vector2i) -> Check:
 		return Check.TOO_FAR
 	if is_protected(cell):
 		return Check.PROTECTED
-	if not is_buildable_ground(cell):
+	if not is_buildable_ground(building, cell):
 		return Check.BAD_GROUND
 	if construction_layer.get_cell_source_id(cell) != -1:
 		return Check.OCCUPIED
@@ -346,11 +359,30 @@ func is_protected(cell: Vector2i) -> bool:
 
 
 ## True if the ground on this tile is a kind you may build on.
-func is_buildable_ground(cell: Vector2i) -> bool:
+func is_buildable_ground(building: BuildingDefinition, cell: Vector2i) -> bool:
 	var ground := ground_layer.get_cell_tile_data(cell)
 	if ground == null:
 		return false
-	return String(ground.get_custom_data("terrain_type")) in buildable_ground
+	var terrain_type := String(ground.get_custom_data("terrain_type"))
+	if terrain_type in buildable_ground:
+		return true
+	return not is_solid(building) and terrain_type in bridgeable_ground
+
+
+## Swaps bridgeable ground (water) between its solid tile and a walkable
+## alternative, so a floor built on top of it is actually walkable, and
+## taking that floor down makes the water block movement again. Does
+## nothing on ground that isn't bridgeable, such as grass or soil.
+func _set_bridged(cell: Vector2i, bridged: bool) -> void:
+	var ground := ground_layer.get_cell_tile_data(cell)
+	if ground == null:
+		return
+	if not String(ground.get_custom_data("terrain_type")) in bridgeable_ground:
+		return
+	var source_id := ground_layer.get_cell_source_id(cell)
+	var atlas_coords := ground_layer.get_cell_atlas_coords(cell)
+	var alternative_id := BRIDGED_ALTERNATIVE_ID if bridged else 0
+	ground_layer.set_cell(cell, source_id, atlas_coords, alternative_id)
 
 
 ## True if a character, tree or rock is standing on the tile.
