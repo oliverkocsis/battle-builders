@@ -162,6 +162,15 @@ V0.1's definition of done requires verification on a real tablet, not just a des
 - Confirm the performance and definition-of-done checklist in PRODUCT.md / the V0.1 release change request.
 - Depends on all previous V0.1 stories.
 
+### BB-031 — Update deploy workflow off deprecated Node.js 20
+
+**Context**
+GitHub's Deploy to GitHub Pages run for BB-016 flagged that `actions/checkout@v4` and `actions/upload-artifact@v4` target a deprecated Node.js 20 runtime, forced onto Node.js 24 for now. Not urgent — the deploy still succeeds — but GitHub will eventually stop supporting the old runtime outright.
+
+**Requirements**
+- Update `.github/workflows/deploy.yml`'s actions to versions that target a supported Node.js runtime.
+- Confirm the Pages deploy still succeeds end to end afterward.
+
 ---
 
 ## The complete long-term concept
