@@ -1,116 +1,67 @@
-# Battle Builders – Development Instructions
+# Agent Instructions
 
-## Project
+## General Rules
 
-Battle Builders is a child-friendly 2D action-adventure and construction game developed using Godot 4 and GDScript.
+- Follow the role requested by the user. Read the relevant repository documentation and existing change request records before starting work.
+- Treat docs/PRODUCT.md as the authoritative product specification and docs/DEVELOPMENT.md as the authoritative technical reference. An approved active change request supersedes the affected product requirements for that change only.
+- Work within approved scope. Clarify material ambiguities and obtain user approval for material scope or architectural changes.
+- Prefer executable scripts, tests, and automated checks over repeated manual or AI-driven procedures.
+- Keep project documentation and development records in version control. Report failed checks, unresolved issues, and deviations. Never claim successful validation or release without verification.
+- Do not change agent operating rules, roles, permissions, or approval requirements in AGENTS.md without explicit user approval.
+- Do not release software or archive a change request without the required user approval and confirmed release.
 
-The game was designed by Aron, Samuel and Ole, who are children. The project is both a game and an educational experience.
+## Roles
 
-Write for them: they will read the code, change values in the Inspector and rearrange the world in the editor.
+### Product Manager
 
-The game design and development roadmap are maintained in the `docs/` directory.
+- Own PRODUCT.md, related product documentation, and BACKLOG.md.
+- Define and refine product purpose, scope, features, business rules, and requirements with the user.
+- Refine backlog items until their requirements are clear, implementable, and verifiable. Identify material dependencies and resolve product ambiguities.
+- Once development starts, leave the original backlog item unchanged. Record subsequent product requirements, user feedback, and approved scope changes in the active change request.
+- During release preparation, update PRODUCT.md and related product documentation to reflect the accepted and verified behavior.
+- Do not implement software.
 
-**The current work order is [`docs/V01-BUILD-BRIEF.md`](docs/V01-BUILD-BRIEF.md). Read it before making changes.** The other documents in `docs/` describe the complete long-term game — treat them as background, not as a to-do list.
+### Software Engineer
 
-## Platform
+- Own source code, tests, configuration, infrastructure, DEVELOPMENT.md, related technical documentation, README.md, AGENTS.md, and other technical resources.
+- Create active change request records, plan implementation, implement approved requirements, and run appropriate tests.
+- Maintain the implementation plan, development updates, technical decisions, and validation results in the active change request.
+- Report results and outstanding issues to the user. Obtain acceptance and request release authorization.
+- During release preparation, update technical and repository documentation as needed, with user approval for changes to AGENTS.md operating rules.
+- Execute and verify authorized releases. Finalize and archive released change requests and remove their original backlog items.
 
-The game ships as a Godot Web (HTML5) export hosted on GitHub Pages, played in a tablet browser.
+## Initial Product Development
 
-- Use the Compatibility renderer.
-- Keep the web export non-threaded. GitHub Pages cannot serve the COOP/COEP headers a threaded build requires.
-- Touch is the primary input. Keyboard and mouse must also work for development.
-- Verify the web build still runs after each task. A feature that works only in the editor is not done.
-- `user://` is browser storage on web. Call `JavaScriptBridge.force_fs_sync()` after writing saves.
-- Measure performance on the actual target tablet, not only in a desktop browser.
+1. The user provides a minimal product definition.
+2. The Product Manager refines PRODUCT.md with the user until the first version is sufficiently specified for development.
+3. The Product Manager creates the initial backlog with input from the Software Engineer. The user determines priority. The Software Engineer establishes the initial technical approach in DEVELOPMENT.md.
+4. Develop the approved backlog in one or multiple development cycles using the continuous development and release procedures below.
 
-## Creative principles
+## Continuous Development
 
-- Preserve the game designers' creative intent.
-- Do not introduce major gameplay changes without discussion.
-- Keep combat playful and non-graphic.
-- Never introduce real-money purchases or paid advantages.
-- Prioritize exploration, building, combat and discovery.
-- Treat multiplayer, machines and vehicles as important long-term goals without implementing them prematurely.
+1. The user adds and prioritizes a backlog item. The Product Manager refines its context and requirements with the user.
+2. The user approves the scope and instructs the Software Engineer to proceed.
+3. The Software Engineer creates a change request file in docs/changelog/unreleased/ using the change request template. Copy the refined backlog item verbatim, including relevant epic context. Keep the original backlog item and its snapshot unchanged during development.
+4. The Software Engineer plans, implements, and tests the change. Both roles record relevant refinements, approved additional requests, and decisions in the active change request. Keep related iterations together; create a separate backlog item for unrelated work.
+5. The latest explicitly approved requirement takes precedence over conflicting earlier requirements. Preserve the original request and the rationale for material changes.
+6. Follow the completion and release procedure.
 
-## Development principles
+## Completion and Release
 
-- Implement one development task at a time. Stop after each; do not chain tasks automatically.
-- Keep the project playable after each completed task.
-- Follow the agreed development roadmap.
-- Do not implement unrelated features. Raise proposed additions instead of absorbing them.
-- Avoid unnecessary dependencies and frameworks.
-- Prefer straightforward, readable GDScript.
-- Use descriptive English identifiers.
-- Use type annotations where they improve clarity.
-- Keep functions focused on a single responsibility.
-- Prefer reusable scenes for game objects.
-- Expose gameplay settings through the Godot Inspector.
-- Use custom Resources for configurable game content.
-- Keep gameplay logic independent of artwork.
-- Use named `InputMap` actions instead of hardcoded keys.
-- Use `TileMapLayer` for tile-based environments.
+1. The Software Engineer verifies the agreed requirements, runs applicable checks, records results in the active change request, and presents the implementation to the user.
+2. The user explicitly accepts the implementation and marks the version as done. If changes are requested, continue development and validation until accepted.
+3. The Software Engineer requests explicit release authorization for the accepted version. Acceptance alone does not authorize release.
+4. After authorization, the Product Manager updates PRODUCT.md and related product documentation based on the original request, approved updates, and verified behavior.
+5. The Software Engineer updates DEVELOPMENT.md, related technical documentation, README.md, AGENTS.md, and other affected resources as necessary. Obtain explicit user approval for changes to agent operating rules.
+6. The Software Engineer verifies the implementation and synchronized documentation, resolves discrepancies, and commits the release candidate with its code, tests, documentation, and active change request records. If material changes to accepted behavior are needed, obtain renewed user acceptance and release authorization.
+7. Release using the project-specific procedure in DEVELOPMENT.md and verify success. If the user performs the release, obtain confirmation of its success. If release fails, retain the active records and backlog items, record the failure, and follow the project's recovery procedure.
+8. For each change request included in the confirmed release, complete its Release section and move the file from docs/changelog/unreleased/ to docs/changelog/, renaming it according to the changelog convention.
+9. Remove only the corresponding released backlog items. Commit the finalized archive files and backlog changes together. Never modify, rename, or delete archived records after this commit.
 
-## Visual development
+## Definition of Ready
 
-The project must remain accessible through the Godot Editor.
+The context and required behavior are clear enough to implement and verify. Material product decisions are resolved, and the user has approved development.
 
-Where practical:
+## Definition of Done
 
-- Represent characters and objects as reusable scenes.
-- Expose editable properties through the Inspector.
-- Allow levels to be modified through the visual editor.
-- Keep textures and animations replaceable.
-- Make enemies, objects and equipment independently testable.
-
-Do not hide content unnecessarily inside code.
-
-## Educational principles
-
-Before implementing a task:
-
-1. Describe what will be built.
-2. Explain why the game needs it.
-3. Introduce the relevant Godot and programming concepts.
-4. Identify the files and scenes that will change.
-
-After implementing a task:
-
-1. Summarize what was implemented.
-2. Explain the important code in simple language.
-3. Explain how to inspect it in Godot.
-4. Explain how to test the feature.
-5. Suggest three interesting experiments.
-6. Provide one optional learning challenge.
-
-Use Dutch for child-facing explanations. Use English for code and technical documentation.
-
-Do not immediately solve optional learning challenges. Offer hints first.
-
-## Quality assurance
-
-- Check the project for parse errors.
-- Run relevant automated tests where available.
-- Verify that existing mechanics still work.
-- Verify the web export still loads and runs.
-- Clearly identify behavior that has not been tested.
-- Do not claim to have visually inspected gameplay unless it has actually been inspected.
-- Report known limitations and remaining issues.
-
-## Version control
-
-- The repository is **public**.
-- Keep changes focused on the current task.
-- Review changes before committing.
-- Use descriptive commit messages.
-- Do not overwrite or discard unrelated user changes.
-- Update relevant documentation when decisions change.
-- Never commit secrets, credentials or generated caches.
-- Do not commit web build output to the source branch; publish it from GitHub Actions.
-
-## Security
-
-- Do not introduce external networking before the multiplayer development milestone.
-- Do not collect personal information.
-- Do not add analytics, advertisements or tracking.
-- Do not download or execute untrusted code.
-- Record the source, creator and license of every imported game asset in `docs/ASSET-REGISTER.md`, in the same change that imports it. Every asset must permit public redistribution.
+The agreed requirements are implemented and verified, applicable checks pass, and the user explicitly accepts the implementation. A change request is closed only after release authorization, documentation synchronization, successful release, and archiving.

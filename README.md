@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Digging, combat, the Slime King and saving are next. See the [V0.1 Build Brief](docs/V01-BUILD-BRIEF.md) for the backlog.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Digging, combat, the Slime King and saving are next. See the [Backlog](docs/BACKLOG.md) for what's left.
 
 ---
 
@@ -54,12 +54,14 @@ game's text is in Dutch.
 
 | Document | Contents |
 | -------- | -------- |
-| **[V0.1 Build Brief](docs/V01-BUILD-BRIEF.md)** | **The active work order.** Scope, balancing values, backlog, definition of done. Self-contained. |
-| [Documentation index](docs/README.md) | All design and technical documentation. |
-| [Het gameconcept](docs/01-concept.md) | The concept in Dutch, for the game designer. |
-| [AGENTS.md](AGENTS.md) | Working agreement for the AI developer. |
+| [Agent instructions](AGENTS.md) | Roles, workflow and definition of done for AI-assisted development. |
+| [Product specification](docs/PRODUCT.md) | The authoritative V0.1 product spec: problem, scope, features, business rules. |
+| [Development documentation](docs/DEVELOPMENT.md) | Technology stack, architecture, components, testing, deployment. |
+| [Backlog](docs/BACKLOG.md) | What's left for V0.1, and the long-term phases (base, campaign, vehicles, multiplayer) beyond it. |
+| [Changelog](docs/changelog/) | Change request records, active and released. |
+| [Asset Register](docs/ASSET-REGISTER.md) | Source, creator and license of every imported asset. |
 
-If you are implementing something, read the **V0.1 Build Brief**. The other documents describe the complete long-term game — multiplayer, vehicles, machines, multiple regions — almost none of which belongs in the first version.
+If you are implementing something, read **PRODUCT.md** and the active change requests in `docs/changelog/unreleased/`. BACKLOG.md describes the complete long-term game — multiplayer, vehicles, machines, multiple regions — almost none of which is released yet.
 
 ---
 

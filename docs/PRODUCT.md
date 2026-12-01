@@ -1,0 +1,116 @@
+# Product
+
+Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build, dig and fight — and reshape the battlefield while the fight is happening.
+
+This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure. Digging, combat, the Slime King boss, saving and the rest of V0.1 are specified and sequenced in [BACKLOG.md](BACKLOG.md) until each is released, at which point it is folded in here. The full long-term vision beyond V0.1 — multiple regions, a permanent base, vehicles and machines, multiplayer — is likewise sequenced in BACKLOG.md and out of scope here.
+
+## Product Definition
+
+### Problem
+
+Aron, Samuel and Ole (the game designers, ages 8–14) want to play and build a game that combines free-form construction with cooperative monster combat, and to understand how the game they play is actually made.
+
+### Target Users
+
+Children aged 8–14 and their friends, playing on a tablet in a browser. The designers themselves are also the primary stakeholders: they review and change gameplay values and the world layout in the Godot Editor.
+
+### Existing Alternatives
+
+Minecraft (building, digging, exploration) and Brawl Stars (combat, unlocking, cooperative play) each provide half of the experience the designers want, in separate games.
+
+### Value Proposition
+
+A single game where building and digging are not just creative tools but tactical options during combat — players reshape the battlefield while the fight is happening.
+
+### Solution
+
+A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Combat against monsters that must navigate around what the player builds is part of the same solution but not yet released — see [BACKLOG.md](BACKLOG.md).
+
+### Success Criteria
+
+A child opens the published GitHub Pages URL on a tablet, collects wood and stone by touch, builds walls, digs terrain, fights slimes, defeats the Slime King, and their progress is still there when they reopen the page. This is the target for V0.1; see [BACKLOG.md](BACKLOG.md) for what is still needed to reach it.
+
+### Scope
+
+Released so far:
+
+- One hand-designed village map (at least 64 × 64 tiles): forest, rocky area, starting village, boss clearing.
+- One playable character with eight-directional movement and a top-down camera.
+- Wood and stone resources, collected deliberately (not by walking past).
+- An inventory with stacking and a resource HUD.
+- Building and removing wooden walls, stone walls and wooden floors.
+- Full play by touch on a tablet, and by keyboard on desktop.
+- Deployment to a public, live GitHub Pages URL.
+
+Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): soil collection via digging, a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, and sound/effects.
+
+Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
+
+- Multiplayer, networking of any kind, online accounts.
+- Vehicles and machines.
+- Multiple adventure regions.
+- Character customization.
+- Advanced crafting, complex economy.
+- Procedurally generated worlds.
+- Underground floors — digging modifies terrain on the current map only.
+- Large permanent bases.
+- Special abilities.
+- Advanced lighting and animation.
+- Native desktop and app-store builds.
+
+## Features
+
+### World
+
+- One small hand-designed village map, at least 64 × 64 tiles, with a forest (trees), a rocky area (rocks), and the starting village (player spawn). A boss clearing is laid out in the map but its treasure chest, slimes and the Slime King are not yet released — see [BACKLOG.md](BACKLOG.md).
+- The player may explore the map in any order.
+- The map must remain editable visually in the Godot Editor; it is not generated from code.
+
+### Character and Movement
+
+- One playable character, free eight-directional movement.
+- A smooth top-down camera that follows the player.
+- Movement speed and other balancing values are exposed in the Inspector.
+
+### Resources and Inventory
+
+- Materials: wood (from trees), stone (from rocks). Soil, collected by digging, is not yet released — see [BACKLOG.md](BACKLOG.md).
+- Collecting is deliberate: the player stands next to a tree, rock or other collectable object and presses Interact (**Pak** / E). Each press gives one unit of material; the object disappears when empty. Walking past does nothing.
+- Materials stack up to 99 per slot. Tools and weapons occupy individual slots. A full inventory prevents collection and shows a clear message.
+- A resource HUD displays collected materials, updated by an inventory-changed signal.
+- Coins, a quick-access toolbar, and the rest of the inventory UI are not yet released — see [BACKLOG.md](BACKLOG.md).
+
+### Building and Removal
+
+Controls use named `InputMap` actions only, mapped identically for keyboard and touch — no mouse and no tapping the world is required.
+
+- **Bouw** (Q / tablet button) opens a list of buildable blocks plus "nothing"; A/D or the arrow keys pick on keyboard, tapping a card picks on tablet. The player stands still while the list is open.
+- The tile in front of the player (in the direction they are facing) highlights green if buildable, red with a cross if not.
+- **Zet** (F / tablet button) places the selected block on the highlighted tile, consuming the required materials.
+- **Pak** (E / tablet button) on a block the player built takes it down and refunds all its materials; there is no separate take-down control.
+- Buildable: wooden walls (2 wood), stone walls (3 stone), wooden floors (1 wood). Walls block movement; floors do not.
+- A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance), the ground type is not buildable (not grass/soil/path), something already occupies the cell, or there are insufficient materials.
+- A player can wall themselves in on up to eight sides but is never permanently trapped: facing a wall they built and pressing Pak always takes it down.
+- A key-help panel on desktop shows the current key bindings, read live from the Input Map.
+
+### Interface
+
+- A resource HUD shows collected materials (see Resources and Inventory above).
+- All in-game text is in Dutch.
+- Health, coins, a current-objective display, digging, combat, the Slime King boss, respawn and saving are not yet released — see [BACKLOG.md](BACKLOG.md).
+
+## Business Rules
+
+- Collecting and building/removal both follow the rules above exactly; a rejected action never partially consumes materials or partially modifies the world.
+- Protected cells (player spawn, boss clearing entrance) can never be built on, so the paths to and from them can never be sealed.
+
+## Non-functional Requirements
+
+- **Performance:** 60 FPS on the development computer; minimum 30 FPS in-browser on the target tablet; initial download under 25 MB (gzipped over GitHub Pages); map at least 64 × 64 tiles; at least 1,000 modified/built tiles. Measure on a real tablet, not only a desktop browser.
+- **Privacy:** no accounts, no analytics, no advertising, no tracking, no personal data.
+- **Licensing:** every imported asset must carry a license permitting public redistribution, recorded with source, creator and license in [ASSET-REGISTER.md](ASSET-REGISTER.md); required attributions appear in the game's credits.
+- **Accessibility:** no gameplay information communicated solely through color (the invalid-placement highlight also shows a cross); touch targets large enough for a child's fingers.
+
+## Miscellaneous
+
+Battle Builders was designed by Aron, Samuel and Ole. It is both a game and an educational project: it is deliberately kept visually editable and understandable in the Godot Editor so the designers can open any object, change how it works, and see what happens. Gameplay values are exposed in the Inspector rather than buried in code, game objects are reusable scenes, and levels are edited visually instead of generated.

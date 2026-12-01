@@ -1,0 +1,564 @@
+# Backlog
+
+<!-- Epics and stories are ordered by priority. Use this template for each story; use a level-two heading for an epic. -->
+
+```md
+### Change request title
+
+**Context**
+Why are we doing this?
+
+**Requirements**
+What needs to be done?
+```
+
+---
+
+## V0.1 — First playable adventure
+
+One small village map, collectible materials, buildable walls and floors, destructible terrain, and one enemy that responds to the changing environment. Full definition in [PRODUCT.md](PRODUCT.md). BB-001 through BB-015 are implemented — see `docs/changelog/unreleased/` for their change request records. The stories below are what remains before V0.1 can be released.
+
+### BB-016 — Implement digging
+
+**Context**
+Digging is one of the three core verbs (build, dig, fight) and is still missing. It lets the player remove diggable terrain (soil, in V0.1) and collect the material, the same way collectables already work for trees and rocks.
+
+**Requirements**
+- Remove diggable terrain on Interact/Pak, within interaction range, and award the configured material.
+- Update collision and enemy navigation immediately when terrain is removed.
+- Follows the same deliberate-action rule as collecting: no automatic digging by walking over terrain.
+
+### BB-017 — Implement quick-access toolbar
+
+**Context**
+The player needs a fast way to select which tool or building material is active, without opening a full inventory screen, on both touch and keyboard.
+
+**Requirements**
+- Six-slot toolbar, selectable via number keys on keyboard and toolbar buttons on touch.
+- Selection persists and is visible in the HUD.
+
+### BB-018 — Implement health
+
+**Context**
+Combat (BB-019 onward) needs a health system to attach damage, healing and defeat to.
+
+**Requirements**
+- Player has configurable maximum health, exposed in the Inspector.
+- Damage reduces health; health reaching zero triggers defeat.
+- Healing is supported for future use even if no healing item exists yet.
+
+### BB-019 — Implement basic attacks
+
+**Context**
+The player needs a way to fight back against slimes, using the wooden hammer specified in PRODUCT.md.
+
+**Requirements**
+- Short-range melee attack, configurable damage and cooldown.
+- Works identically from touch and keyboard input actions.
+
+### BB-020 — Create slime enemy
+
+**Context**
+The slime is the first enemy and the vehicle for proving dynamic pathfinding (BB-021).
+
+**Requirements**
+- Detects and slowly pursues the player.
+- Has health and can be defeated by the player's attack.
+- Depends on BB-018 (health).
+
+### BB-021 — Implement dynamic pathfinding
+
+**Context**
+Enemies navigating around player-built walls mid-fight is the central idea of Battle Builders. This is the riskiest remaining task — prove it here, not at the end, so a design change is still cheap if it doesn't work.
+
+**Requirements**
+- Slime recalculates its path around walls placed or removed during the fight.
+- Does not recalculate every frame.
+- Depends on BB-014 (wall placement, done) and BB-020.
+
+### BB-022 — Implement monster rewards
+
+**Context**
+Defeating enemies should feel worthwhile and feed the coin economy used for the Slime King's victory reward.
+
+**Requirements**
+- Defeated slimes award coins or materials, configurable per enemy type.
+
+### BB-023 — Implement treasure chests
+
+**Context**
+PRODUCT.md's level layout includes a treasure chest in the boss clearing as a discovery reward.
+
+**Requirements**
+- Chests can be opened once via Interact and grant their configured reward.
+- Depends on BB-010 (inventory, done).
+
+### BB-024 — Create Slime King
+
+**Context**
+The boss of V0.1, per PRODUCT.md: a basic boss with a basic attack, a telegraphed ground attack, and the ability to summon slimes.
+
+**Requirements**
+- Configurable health, movement speed, attack damage and cooldowns per PRODUCT.md's balancing values.
+- Ground attack shows a visible warning before it lands.
+- Depends on BB-020.
+
+### BB-025 — Implement victory condition
+
+**Context**
+Defeating the Slime King is V0.1's win condition.
+
+**Requirements**
+- Defeating the boss registers completion exactly once and triggers the victory reward.
+- Depends on BB-024.
+
+### BB-026 — Implement respawning
+
+**Context**
+Defeat must not be permanent, per PRODUCT.md.
+
+**Requirements**
+- On health reaching zero, respawn the player at the village spawn point.
+- Collected materials and progression are retained; an uncompleted boss battle restarts.
+- Depends on BB-018.
+
+### BB-027 — Implement save and load
+
+**Context**
+Progress must survive closing and reopening the browser tab, per PRODUCT.md's success criteria.
+
+**Requirements**
+- Save inventory, coins, modified/constructed terrain, player position and boss-defeated state as versioned JSON in `user://`.
+- Call `JavaScriptBridge.force_fs_sync()` after every write.
+- Write to a temporary file then replace the current save; keep the previous save as a backup.
+- Autosave after significant transactions and periodically during play.
+- Depends on BB-025.
+
+### BB-028 — Create main menu
+
+**Context**
+The player needs an entry point to start or continue a saved game.
+
+**Requirements**
+- Start and continue options.
+- Depends on BB-027.
+
+### BB-029 — Add sounds and effects
+
+**Context**
+Gameplay feedback (collecting, building, attacking, defeat, victory) is currently silent/unanimated.
+
+**Requirements**
+- Add sound and basic visual effects for the core mechanics implemented so far.
+
+### BB-030 — Playtest and balance on the tablet
+
+**Context**
+V0.1's definition of done requires verification on a real tablet, not just a desktop browser.
+
+**Requirements**
+- Play the full adventure start-to-finish on the target tablet by touch only.
+- Confirm the performance and definition-of-done checklist in PRODUCT.md / the V0.1 release change request.
+- Depends on all previous V0.1 stories.
+
+---
+
+## The complete long-term concept
+
+The original pitch from the game designers (Aron, Samuel and Ole), translated to English, kept here as shared context for the phases below. None of it is released; [PRODUCT.md](PRODUCT.md) specifies only what has actually shipped.
+
+> Build your own world, discover new areas, fight together with friends and defeat giant monsters.
+>
+> Battle Builders is a colorful 2D game combining the freedom of Minecraft with the exciting battles and unlocking of Brawl Stars.
+>
+> You look down at an angle on a world full of cities, forests, mountains, villages and underground caves. You play as a funny, cartoonish character that you can keep customizing and improving.
+>
+> You start with a small base. From this base you go on adventures, gather materials, discover treasures and fight monsters. With everything you collect, you can expand your base into a house, a castle, or even a secret underground fortress.
+>
+> At your base you can also design, build and improve your own machines and vehicles.
+>
+> During fights you can change the world. You can build walls to protect yourself and your friends, dig tunnels to reach secret places, and break down obstacles to open new paths.
+>
+> Together with friends you can defeat big monsters. Each region has its own final boss. When you defeat it, you unlock a new region with new materials, monsters, vehicles and possibilities.
+>
+> You can also compete against other players in special arenas where everyone can build, dig and fight.
+>
+> The biggest and strongest monster is the giant Stone Bear.
+>
+> Everything in Battle Builders can be earned by playing. You never need real money. The fights are exciting, funny and suitable for children, without blood or scary imagery.
+
+### What can you do?
+
+| Activity | What you can do |
+|---|---|
+| Build | Make houses, castles, walls, towers, bridges and secret bases. |
+| Dig | Dig tunnels, discover caves and find valuable materials. |
+| Discover | Find new areas, hidden treasures and special monsters. |
+| Fight | Battle monsters and large bosses, alone or with friends. |
+| Design | Assemble your own machines and vehicles from different parts. |
+| Collect | Collect new characters, tools, vehicles, materials and special items. |
+| Trade | Sell materials and buy new things with in-game currency. |
+| Improve | Keep making your character, equipment, vehicles and base better. |
+| Compete | Battle other players in special arenas. |
+
+### The regions
+
+| Level | Region | Boss | What you unlock |
+|---|---|---|---|
+| 1 | The Green Village | The great Slime King | Basic tools and new building materials |
+| 2 | The Wild Forest | The Walking Tree Monster | Woodworking, better equipment and new traps |
+| 3 | The Abandoned City | The Scrap Robot | Vehicles, machines and metal parts |
+| 4 | The Deep Caves | The Crystal Monster | Rare materials and special powers |
+| 5 | The Stone Mountains | The giant Stone Bear | Legendary equipment and new building possibilities |
+
+After defeating the Stone Bear, players can keep playing: improving their base, designing new vehicles, and going on adventures together with friends.
+
+---
+
+## Phase 2 — Personal base
+
+Introduce the permanent home location and meaningful progression between adventures.
+
+### Separate base map
+
+**Context**
+A permanent construction area distinct from adventure regions is the foundation for crafting, storage and equipment progression.
+
+**Requirements**
+- A dedicated base map the player can build on persistently, separate from adventure maps.
+
+### Region transitions
+
+**Context**
+Players need to travel between the base and adventure maps.
+
+**Requirements**
+- A way to leave the base for an adventure region and return.
+
+### Storage containers
+
+**Context**
+Base-building needs a way to park resources outside the player's personal inventory.
+
+**Requirements**
+- Storage containers the player can deposit into and withdraw from.
+
+### Crafting
+
+**Context**
+Equipment progression needs a way to turn materials into gear.
+
+**Requirements**
+- Create equipment from defined recipes (materials in, item out).
+
+### Shop
+
+**Context**
+Coins need a sink, and players need a way to acquire equipment without crafting it.
+
+**Requirements**
+- Purchase and sell items using coins.
+
+### Equipment
+
+**Context**
+Players should be able to improve their loadout over time.
+
+**Requirements**
+- Select and upgrade tools and weapons.
+
+### Persistent construction
+
+**Context**
+Base buildings must survive between sessions.
+
+**Requirements**
+- Save and restore buildings at the base.
+
+### Underground floors
+
+**Context**
+The original concept calls for stairs and tunnels beneath the base; this is explicitly deferred past V0.1.
+
+**Requirements**
+- Construct stairs and excavate tunnels as separate underground floors connected to the surface.
+
+## Phase 3 — Campaign and additional content
+
+Introduce the remaining four adventure regions (Wild Forest, Abandoned City, Deep Caves, Stone Mountains), each with a new mechanic and boss — see the regions table above.
+
+### World map
+
+**Context**
+Players need to see and choose between unlocked and locked regions.
+
+**Requirements**
+- Display unlocked and locked regions; select one to travel to.
+
+### Region progression
+
+**Context**
+The campaign unlocks regions by defeating bosses, not by purchase.
+
+**Requirements**
+- Unlock a new region only after defeating the preceding region's boss.
+
+### New materials
+
+**Context**
+Later regions introduce iron, mechanical parts and crystals, per the regions table above.
+
+**Requirements**
+- Introduce iron, mechanical parts and crystals, each tied to their region.
+
+### Enemy variety
+
+**Context**
+Repeating the slime everywhere would make later regions feel the same as the first.
+
+**Requirements**
+- Introduce enemies with different combat behaviors per region.
+
+### Boss framework
+
+**Context**
+Four more bosses are coming; boss logic should be reusable rather than bespoke per boss.
+
+**Requirements**
+- Support multi-stage boss logic reusable across bosses.
+
+### Additional bosses
+
+**Context**
+Per the regions table above: the Walking Tree Monster, the Scrap Robot and the Crystal Monster.
+
+**Requirements**
+- Implement the Tree Monster, Scrap Robot and Crystal Monster bosses.
+
+### Stone Bear
+
+**Context**
+The Stone Bear is the signature final boss of the five-region campaign, explicitly requested by the designers.
+
+**Requirements**
+- Implement the final campaign boss with its described attacks (ground stomp, stone charge, rock throw, summon rocklings, crystal shield) and three health-based stages.
+
+### Additional recipes
+
+**Context**
+New materials from later regions need crafting uses.
+
+**Requirements**
+- Expand construction and equipment recipes to use the new materials.
+
+## Phase 4 — Machines and vehicles
+
+Modular, component-based design and operation of machines and vehicles, directly requested by the designers.
+
+### Vehicle controller
+
+**Context**
+Vehicles are a headline long-term feature from the original concept.
+
+**Requirements**
+- Enter, drive and exit a vehicle.
+
+### Vehicle inventory
+
+**Context**
+Vehicles should be useful for more than transport.
+
+**Requirements**
+- Vehicles carry additional resource storage.
+
+### Vehicle definitions
+
+**Context**
+Multiple vehicle types are wanted, not one fixed vehicle.
+
+**Requirements**
+- Configurable vehicle types (speed, durability, storage, terrain capability).
+
+### Garage
+
+**Context**
+Players should assemble vehicles from parts, not just pick a preset.
+
+**Requirements**
+- A garage interface for assembling compatible components into a vehicle.
+
+### Workshop
+
+**Context**
+Machines need a dedicated construction location at the base.
+
+**Requirements**
+- A workshop facility for constructing machines.
+
+### Machine operation
+
+**Context**
+Machines should do something useful, not just exist.
+
+**Requirements**
+- Machines consume inputs and produce outputs over time.
+
+### Automatic mining
+
+**Context**
+One concrete payoff for machines: automating resource gathering.
+
+**Requirements**
+- A machine that gathers materials without direct player action.
+
+### Customization
+
+**Context**
+Players should be able to make "their" vehicle or machine, not an identical one.
+
+**Requirements**
+- Change components, appearance and performance of owned vehicles/machines.
+
+## Phase 5 — Cooperative multiplayer
+
+Two or more players exploring and fighting together, beginning on a local network.
+
+### Session management
+
+**Context**
+Players need a way to host and join a shared game.
+
+**Requirements**
+- Host and join a private game session.
+
+### Player synchronization
+
+**Context**
+Co-op requires players to see each other.
+
+**Requirements**
+- See other players move and interact in real time.
+
+### Shared terrain
+
+**Context**
+Building and digging must be consistent for every player in the session.
+
+**Requirements**
+- Synchronize building and digging across clients.
+
+### Shared combat
+
+**Context**
+Fights must resolve the same way for every player.
+
+**Requirements**
+- Synchronize enemies, attacks and health across clients.
+
+### Resource transactions
+
+**Context**
+Two players reaching for the same resource must not duplicate it.
+
+**Requirements**
+- Prevent duplicate collection of the same resource instance.
+
+### Cooperative bosses
+
+**Context**
+A boss balanced for one player is trivial or impossible for a group.
+
+**Requirements**
+- Scale boss difficulty with the number of players.
+
+### Revival
+
+**Context**
+One player's defeat shouldn't necessarily end the group's run.
+
+**Requirements**
+- Allow teammates to revive a defeated player.
+
+### Personal rewards
+
+**Context**
+Shared sessions must not lose individual progression.
+
+**Requirements**
+- Save each player's own earned progression independently.
+
+### Permissions
+
+**Context**
+Visiting a friend's base must not mean being able to wreck it.
+
+**Requirements**
+- Control who can modify a personal base.
+
+## Phase 6 — Competitive multiplayer
+
+Dedicated battle arenas, separate from the cooperative campaign.
+
+### Arena loading
+
+**Context**
+Competitive matches need their own temporary space, independent of the persistent world.
+
+**Requirements**
+- Start independent, temporary arena maps.
+
+### Team management
+
+**Context**
+Competitive modes are team-based.
+
+**Requirements**
+- Assign players to teams.
+
+### Match state
+
+**Context**
+A match needs a defined lifecycle.
+
+**Requirements**
+- Track waiting, active, finished states and the resulting outcome.
+
+### Equal starting equipment
+
+**Context**
+Fair competition requires a level playing field regardless of campaign progress.
+
+**Requirements**
+- Standardize starting equipment for all competitors.
+
+### Arena construction
+
+**Context**
+Building/digging as tactics should also apply in competitive play.
+
+**Requirements**
+- Allow building and digging during matches.
+
+### Game modes
+
+**Context**
+Per the concept doc: at least Battle Builders (build-and-destroy) and Treasure Hunt modes.
+
+**Requirements**
+- Implement the Battle Builders and Treasure Hunt game modes.
+
+### Match rewards
+
+**Context**
+Competing should be worth doing.
+
+**Requirements**
+- Award coins and cosmetic rewards for match participation/results.
+
+### Arena reset
+
+**Context**
+Temporary structures must not persist between matches.
+
+**Requirements**
+- Restore the arena to its original state after each match.
