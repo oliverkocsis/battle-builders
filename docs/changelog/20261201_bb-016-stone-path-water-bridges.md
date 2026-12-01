@@ -40,4 +40,4 @@ Add a fourth `BuildingDefinition` (`building_stone_path.tres`, 2 stone, non-soli
 ## Release
 
 - Date: 2026-12-01
-- Version or release reference: unreleased on `main` as of this change
+- Version or release reference: commit `65fe3e8` (BB-016: Stone paths and water bridges) on `main`
