@@ -39,4 +39,4 @@ Provisioned a new, dedicated GCP project (`battle-builders-3669`, billing confir
 ## Release
 
 - Date: 2026-12-04
-- Version or release reference: not yet released to `main` (pending commit).
+- Version or release reference: commit `b8eb293` (BB-032: Multiplayer session management) on `main`
