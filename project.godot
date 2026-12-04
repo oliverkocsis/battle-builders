@@ -143,6 +143,10 @@ quickslot_6={
 ]
 }
 
+[autoload]
+
+MultiplayerRelay="*res://systems/network/multiplayer_relay.gd"
+
 [layer_names]
 
 ; Naming the physics layers means the Inspector shows "Player" and "Solid"

@@ -29,6 +29,89 @@ Digging soil is cut from V0.1: the game is viewed top-down, so there is no "unde
 - Building a floor on water makes that tile walkable; taking the floor back down (Pak, refunding materials, as with any other built block) restores the original water tile and its collision, exactly as removing a floor on land reveals the ground beneath it.
 - Update collision (and, once BB-021 lands, enemy navigation) immediately when a floor is built or removed on water.
 
+**Reprioritized 2026-12-04:** co-op multiplayer (formerly Phase 5) is pulled forward to right after this point, ahead of the remaining solo-gameplay stories below (BB-017 onward). BB-032 through BB-036 have no gameplay prerequisites beyond what's already built and can start immediately; BB-037 through BB-040 depend on combat/boss/save stories that still appear later in this list, so build those dependencies first even though they're written here.
+
+### BB-032 — Implement session management
+
+**Context**
+Playing together starts with players being able to join a shared game; every other multiplayer story builds on this. The game is Web-export only, and browsers cannot accept incoming connections, so "host a session on a local network" isn't possible as originally scoped — the design was changed before implementation to a small always-on relay instead. Done: all players now connect to a single shared session on a small Compute Engine VM (`bb-relay`, project `battle-builders-3669`) acting as the server peer in Godot's high-level multiplayer model, over `WebSocketMultiplayerPeer`.
+
+**Requirements**
+- ~~Host a private game session and have other players join it on a local network.~~ Replaced by: join the shared relay session automatically when the game starts (Web build only; see `systems/network/multiplayer_relay.gd`).
+- Room/session codes for multiple concurrent games are out of scope for this story — every connected client currently shares one session.
+
+### BB-033 — Implement player synchronization
+
+**Context**
+Once two players share a session, each needs to see the other move and interact in real time.
+
+**Requirements**
+- Synchronize player position, movement and basic interactions in real time.
+- Depends on BB-032.
+
+### BB-034 — Implement shared terrain synchronization
+
+**Context**
+Building together is a core pitch of Battle Builders; one player's walls and floors must be the same for everyone in the session.
+
+**Requirements**
+- Synchronize placing and removing floors and walls across all clients in the session.
+- Depends on BB-012 through BB-016 (building and removal, done) and BB-032.
+
+### BB-035 — Implement resource transaction synchronization
+
+**Context**
+Two players reaching for the same tree or rock at once must not both collect it.
+
+**Requirements**
+- Prevent duplicate collection of the same resource instance across clients.
+- Depends on BB-032.
+
+### BB-036 — Implement session permissions
+
+**Context**
+Not every joining player should be able to modify everything; a basic permission model keeps shared building predictable.
+
+**Requirements**
+- Control who can build and remove terrain in a shared session.
+- Depends on BB-032.
+
+### BB-037 — Implement shared combat
+
+**Context**
+Fighting together only works if every player's client agrees on enemy state.
+
+**Requirements**
+- Synchronize enemy position, attacks and health across clients.
+- Depends on BB-018 (health), BB-019 (basic attacks), BB-020 (slime) and BB-021 (dynamic pathfinding), all below, plus BB-032.
+
+### BB-038 — Implement cooperative boss scaling
+
+**Context**
+A boss balanced for one player is trivial or impossible for a group.
+
+**Requirements**
+- Scale the Slime King's difficulty with the number of players in the session.
+- Depends on BB-024 (Slime King, below) and BB-037.
+
+### BB-039 — Implement revival
+
+**Context**
+One player's defeat shouldn't necessarily end the group's run.
+
+**Requirements**
+- Allow teammates to revive a defeated player instead of forcing an immediate respawn.
+- Depends on BB-026 (respawning, below) and BB-037.
+
+### BB-040 — Implement personal rewards in shared sessions
+
+**Context**
+Shared sessions must not lose individual progression.
+
+**Requirements**
+- Save each player's own earned progression (inventory, coins) independently, even inside a shared session.
+- Depends on BB-027 (save and load, below) and BB-032.
+
 ### BB-017 — Implement quick-access toolbar
 
 **Context**
@@ -420,83 +503,7 @@ Players should be able to make "their" vehicle or machine, not an identical one.
 **Requirements**
 - Change components, appearance and performance of owned vehicles/machines.
 
-## Phase 5 — Cooperative multiplayer
-
-Two or more players exploring and fighting together, beginning on a local network.
-
-### Session management
-
-**Context**
-Players need a way to host and join a shared game.
-
-**Requirements**
-- Host and join a private game session.
-
-### Player synchronization
-
-**Context**
-Co-op requires players to see each other.
-
-**Requirements**
-- See other players move and interact in real time.
-
-### Shared terrain
-
-**Context**
-Building must be consistent for every player in the session.
-
-**Requirements**
-- Synchronize building and removal across clients.
-
-### Shared combat
-
-**Context**
-Fights must resolve the same way for every player.
-
-**Requirements**
-- Synchronize enemies, attacks and health across clients.
-
-### Resource transactions
-
-**Context**
-Two players reaching for the same resource must not duplicate it.
-
-**Requirements**
-- Prevent duplicate collection of the same resource instance.
-
-### Cooperative bosses
-
-**Context**
-A boss balanced for one player is trivial or impossible for a group.
-
-**Requirements**
-- Scale boss difficulty with the number of players.
-
-### Revival
-
-**Context**
-One player's defeat shouldn't necessarily end the group's run.
-
-**Requirements**
-- Allow teammates to revive a defeated player.
-
-### Personal rewards
-
-**Context**
-Shared sessions must not lose individual progression.
-
-**Requirements**
-- Save each player's own earned progression independently.
-
-### Permissions
-
-**Context**
-Visiting a friend's base must not mean being able to wreck it.
-
-**Requirements**
-- Control who can modify a personal base.
-
-## Phase 6 — Competitive multiplayer
+## Phase 5 — Competitive multiplayer
 
 Dedicated battle arenas, separate from the cooperative campaign.
 

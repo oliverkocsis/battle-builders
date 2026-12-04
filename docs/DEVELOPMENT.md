@@ -44,8 +44,10 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Construction controller | Validates and applies placement/removal rules | `ConstructionController` node in `scenes/main/game.tscn` |
 | Building panel / key help | On-screen block list and the keyboard key-help card | `scenes/ui/` |
 | Touch controls | On-screen joystick and action buttons (Pak/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
+| Multiplayer relay client | Connects the Web build to the shared session, exposes connect/disconnect/peer signals | `systems/network/multiplayer_relay.gd` (autoload) |
+| Multiplayer relay server | Headless server peer run on the `bb-relay` VM | `scenes/server/relay_server.gd` |
 
-Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, multiplayer, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md).
+Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md). Multiplayer session management (BB-032) is implemented; player/terrain/combat synchronization (BB-033 onward) is not yet.
 
 ## Data Models
 
@@ -60,7 +62,7 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 ## Integrations
 
-None. The game has no networking, accounts, analytics or external services. `JavaScriptBridge` is used only locally, to flush the web save to browser storage.
+**Multiplayer relay (BB-032).** The Web build connects to a small always-on relay VM (`bb-relay`, Google Cloud project `battle-builders-3669`, `us-central1-a`, always-free `e2-micro`) that acts as the server peer in Godot's high-level multiplayer model. Players' browsers can't accept incoming connections, so this relay — not any player's own device — is the "host". `systems/network/multiplayer_relay.gd` (an autoload) is the client side; `scenes/server/relay_server.gd` is the headless server entry point, deployed via `deploy/deploy_relay.sh` and run under systemd (`deploy/bb-relay.service`). Both are excluded from the Web export (`export_presets.cfg`'s `exclude_filter`) since they're not part of what players run. No other accounts, analytics or external services are used. `JavaScriptBridge` is used only locally, to flush the web save to browser storage.
 
 ## Development Standards
 
@@ -82,18 +84,24 @@ godot --headless --path . --script tests/smoke_test.gd
 
 It prints one line per check and exits non-zero if any fail. The deployment workflow runs it on every push.
 
+A second headless test (`tests/multiplayer_relay_test.gd`) checks the relay mechanics (server start, two clients connecting, server seeing both joins) entirely in-process on localhost, without touching the real cloud relay:
+
+```sh
+godot --headless --path . --script tests/multiplayer_relay_test.gd
+```
+
 Manual playtesting on a real tablet remains essential for feel, performance and touch-control usability — the web export is slower than a native build.
 
 ## Security
 
 - Public repository: never commit secrets, credentials, personal data or generated caches.
-- No networking, accounts, analytics, advertising or tracking.
+- The only networking is the multiplayer relay connection (see Integrations above); it carries no player accounts, analytics, advertising or tracking — just session/position/game-state traffic between connected players.
 - Every imported asset must carry a license permitting public redistribution, recorded in [ASSET-REGISTER.md](ASSET-REGISTER.md) before the import, with required attributions in the game's credits.
 - Save files contain data only, never executable script.
 
 ## Configuration
 
-Gameplay balancing values are `@export` variables on the relevant scenes/nodes (player stats, construction costs, boss stats) or fields on their `.tres` Resource files under `data/` — see [PRODUCT.md](PRODUCT.md) for the current values. There are no environment variables or secrets to configure; the game ships as a static web build with no backend.
+Gameplay balancing values are `@export` variables on the relevant scenes/nodes (player stats, construction costs, boss stats) or fields on their `.tres` Resource files under `data/` — see [PRODUCT.md](PRODUCT.md) for the current values. There are no environment variables or secrets to configure. The one piece of infrastructure config is the relay's address (`RELAY_ADDRESS`/`RELAY_PORT` constants in `systems/network/multiplayer_relay.gd`), which is public information (any player's client already knows it) rather than a secret.
 
 ## Deployment and Release
 
@@ -114,4 +122,9 @@ Gameplay balancing values are `@export` variables on the relevant scenes/nodes (
 
 ## Operations
 
-The game is a static, client-only web build with no backend, accounts or server-side state — there is nothing to operate beyond the GitHub Pages deployment above. All player state lives in the browser's own storage and is never transmitted anywhere.
+The game client is a static web build with no accounts or server-side player state — all player state (inventory, coins, progression) lives in the browser's own storage. The one backend piece is the multiplayer relay (BB-032): a small `e2-micro` Compute Engine VM (`bb-relay` in GCP project `battle-builders-3669`, `us-central1-a`) running the server peer under systemd (`bb-relay.service`, `Restart=always`).
+
+- **Redeploy the relay** (after changing `scenes/server/relay_server.gd` or anything else it needs): `deploy/deploy_relay.sh`. Requires `gcloud` authenticated as an account with access to `battle-builders-3669`.
+- **Check relay status/logs:** `gcloud compute ssh bb-relay --project=battle-builders-3669 --zone=us-central1-a --tunnel-through-iap --command="sudo systemctl status bb-relay; sudo journalctl -u bb-relay -n 50 --no-pager"`.
+- **Static IP:** reserved as `bb-relay-ip` so the address in `multiplayer_relay.gd` stays valid across VM restarts; it would need updating only if the VM itself were recreated.
+- No player data passes through or is stored by the relay beyond live session state (connected peer IDs); it does not persist anything to disk.
