@@ -38,7 +38,10 @@ enum Check {
 }
 
 ## The player who builds. Their position, facing and backpack are used.
-@export var player: Player
+## Set at runtime by game.gd once the local player's avatar is spawned —
+## there is no single "the" player to wire up in the Inspector anymore now
+## that avatars are spawned per connected peer (BB-033).
+var player: Player
 
 ## The map's ground. You can only build on some kinds of ground.
 @export var ground_layer: TileMapLayer

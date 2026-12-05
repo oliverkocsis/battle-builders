@@ -26,7 +26,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 
-	var player: CharacterBody2D = game.get_node("Player")
+	var player: CharacterBody2D = game.local_player
 	var map: Node2D = game.get_node("VillageMap")
 	var ground: TileMapLayer = map.get_node("GroundLayer")
 

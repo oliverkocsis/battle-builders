@@ -2,7 +2,7 @@
 
 Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build and fight — and reshape the battlefield while the fight is happening.
 
-This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure. Combat, the Slime King boss, saving and the rest of V0.1 are specified and sequenced in [BACKLOG.md](BACKLOG.md) until each is released, at which point it is folded in here. The full long-term vision beyond V0.1 — multiple regions, a permanent base, vehicles and machines, multiplayer — is likewise sequenced in BACKLOG.md and out of scope here.
+This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure, played either solo or together with friends in a shared session. Combat, the Slime King boss, saving, the rest of co-op multiplayer and the rest of V0.1 are specified and sequenced in [BACKLOG.md](BACKLOG.md) until each is released, at which point it is folded in here. The full long-term vision beyond V0.1 — multiple regions, a permanent base, vehicles and machines, competitive multiplayer arenas — is likewise sequenced in BACKLOG.md and out of scope here.
 
 ## Product Definition
 
@@ -40,13 +40,15 @@ Released so far:
 - An inventory with stacking and a resource HUD.
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
+- Playing together: the game joins a shared session automatically, and every connected player sees everyone else appear and move around in real time.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, and sound/effects.
+Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — shared terrain, resource collection, session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
-- Multiplayer, networking of any kind, online accounts.
+- Competitive multiplayer (dedicated battle arenas) — see Phase 5 in BACKLOG.md.
+- Room or session codes for multiple concurrent games — every connected player currently shares one session.
 - Vehicles and machines.
 - Multiple adventure regions.
 - Character customization.
@@ -93,6 +95,12 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance), the ground type is not buildable (not grass/soil/path, or water for a wall), something already occupies the cell, or there are insufficient materials.
 - A player can wall themselves in on up to eight sides but is never permanently trapped: facing a wall they built and pressing Pak always takes it down.
 - A key-help panel on desktop shows the current key bindings, read live from the Input Map.
+
+### Multiplayer
+
+- The game joins a shared session automatically; there is no menu, code or invite step to play together.
+- Every connected player sees every other connected player's character appear and move around in real time.
+- Building, removing, collecting and everything else about the world is still local to each player for now — only movement is shared. See [BACKLOG.md](BACKLOG.md) for the rest of co-op play, still to come.
 
 ### Interface
 

@@ -46,8 +46,10 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Touch controls | On-screen joystick and action buttons (Pak/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
 | Multiplayer relay client | Connects the Web build to the shared session, exposes connect/disconnect/peer signals | `systems/network/multiplayer_relay.gd` (autoload) |
 | Multiplayer relay server | Headless server peer run on the `bb-relay` VM | `scenes/server/relay_server.gd` |
+| Player avatar spawning | Spawns one player avatar per connected peer (self included), keyed by peer id | `Players` container + spawn logic in `scenes/main/game.gd` |
+| Player movement sync | Replicates each avatar's position/facing from its authority to every other peer | `MultiplayerSynchronizer` on `scenes/player/player.tscn` |
 
-Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md). Multiplayer session management (BB-032) is implemented; player/terrain/combat synchronization (BB-033 onward) is not yet.
+Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md). Multiplayer session management (BB-032) and player movement synchronization (BB-033) are implemented; terrain sync, resource-transaction sync, session permissions and shared combat (BB-034 onward) are not yet.
 
 ## Data Models
 
@@ -88,6 +90,12 @@ A second headless test (`tests/multiplayer_relay_test.gd`) checks the relay mech
 
 ```sh
 godot --headless --path . --script tests/multiplayer_relay_test.gd
+```
+
+A third headless test (`tests/player_sync_test.gd`) checks player movement synchronization (BB-033): it runs a relay server plus two independent clients in one process (each bound to its own `SceneMultiplayer` via `SceneTree.set_multiplayer()`, mirroring `relay_server.gd`'s real server-relayed session rather than the bare transport-only peer in the relay test above), spawns an avatar for each peer under both clients, and confirms a moved avatar's position converges on the non-authority copy over real WebSocket traffic:
+
+```sh
+godot --headless --path . --script tests/player_sync_test.gd
 ```
 
 Manual playtesting on a real tablet remains essential for feel, performance and touch-control usability — the web export is slower than a native build.

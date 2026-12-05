@@ -36,6 +36,7 @@ extends CharacterBody2D
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interaction_area: Area2D = $InteractionArea
 @onready var interaction_shape: CollisionShape2D = $InteractionArea/CollisionShape2D
+@onready var camera: Camera2D = $Camera2D
 
 ## Emitted when the player collects some material.
 signal collected(material: ResourceType, amount: int)
@@ -66,13 +67,29 @@ func _ready() -> void:
 	# non-moving object against an area if that area is "monitorable".
 	# Turning it off makes the player unable to find anything to collect.
 	interaction_area.monitorable = true
+	# In a shared session there is one avatar per connected player, but only
+	# this client's own avatar (its multiplayer authority) should claim the
+	# camera — otherwise whichever avatar's camera entered the tree first
+	# would decide what everyone sees. Only claiming it (never explicitly
+	# releasing it) is enough: Camera2D has no "clear_current" to release
+	# it with, and make_current() always overrides whichever camera came
+	# first, regardless of spawn order.
+	if is_multiplayer_authority():
+		camera.make_current()
 
 
 func _physics_process(delta: float) -> void:
-	_move(delta)
-	_update_interaction_target()
-	if Input.is_action_just_pressed("interact"):
-		interact()
+	# Every connected client sees every avatar, but only the one matching
+	# its own peer id reads input and moves itself — everyone else's
+	# position/facing arrives already replicated (see the
+	# MultiplayerSynchronizer in player.tscn) and is just animated here.
+	if is_multiplayer_authority():
+		_move(delta)
+		_update_interaction_target()
+		if Input.is_action_just_pressed("interact"):
+			interact()
+	else:
+		_update_animation(velocity)
 
 
 func _move(delta: float) -> void:

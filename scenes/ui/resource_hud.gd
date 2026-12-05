@@ -6,8 +6,11 @@ extends CanvasLayer
 ## "+1 Hout" after collecting, a warning when the backpack is full, or why
 ## something cannot be built.
 
-## The player whose backpack is shown. Set in the Inspector of game.tscn.
-@export var player: Player
+## The player whose backpack is shown. Set at runtime via set_player() by
+## game.gd once the local player's avatar is spawned — there is no single
+## "the" player to wire up in the Inspector anymore now that avatars are
+## spawned per connected peer (BB-033).
+var player: Player
 
 ## When building is not allowed, its message is shown here. Optional.
 @export var construction: ConstructionController
@@ -33,8 +36,15 @@ extends CanvasLayer
 func _ready() -> void:
 	message_label.hide()
 	message_timer.timeout.connect(message_label.hide)
+
+
+## Call once the local player's avatar is known. Spawning now happens at
+## runtime (BB-033), after this node's own _ready() already ran, so the
+## player-dependent wiring that used to live in _ready() happens here instead.
+func set_player(p: Player) -> void:
+	player = p
 	if player == null:
-		push_warning("ResourceHUD has no player set in the Inspector")
+		push_warning("ResourceHUD has no player set")
 		return
 	player.inventory.inventory_changed.connect(_update_display)
 	player.collected.connect(_on_player_collected)
