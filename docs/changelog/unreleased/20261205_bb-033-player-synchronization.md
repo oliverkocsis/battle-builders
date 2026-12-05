@@ -125,5 +125,5 @@ Planned approach:
 
 ## Release
 
-- Date: _pending_
-- Version or release reference: _pending_
+- Date: 2026-12-05
+- Version or release reference: commit `263e202` (BB-033: Multiplayer player synchronization) on `main`
