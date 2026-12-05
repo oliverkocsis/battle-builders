@@ -34,10 +34,11 @@ Digging soil is cut from V0.1: the game is viewed top-down, so there is no "unde
 ### BB-033 — Implement player synchronization
 
 **Context**
-Once two players share a session, each needs to see the other move and interact in real time.
+Once two players share a session, each needs to see the other move in real time. Basic interactions were originally scoped into this story too, but are already covered by their own stories below (BB-034: terrain, BB-035: resource collection) — kept out of BB-033 to land the simplest useful slice first.
 
 **Requirements**
-- Synchronize player position, movement and basic interactions in real time.
+- Synchronize player position and movement in real time across clients. Other players must appear and move on screen.
+- Interactions (building, collecting) are out of scope here — see BB-034 and BB-035.
 - Depends on BB-032.
 
 ### BB-034 — Implement shared terrain synchronization
