@@ -15,6 +15,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 @onready var spawn_point: Marker2D = $VillageMap/PlayerSpawn
 @onready var construction: ConstructionController = $ConstructionController
 @onready var resource_hud: ResourceHUD = $ResourceHUD
+@onready var resource_arbiter: ResourceArbiter = $ResourceArbiter
 
 ## This client's own avatar, once spawned. Null until then.
 var local_player: Player = null
@@ -51,6 +52,11 @@ func _spawn_self_and_known_peers() -> void:
 	_spawn_player(multiplayer.get_unique_id())
 	for id in multiplayer.get_peers():
 		_spawn_player(id)
+	construction.terrain_sync.request_snapshot_if_needed()
+
+	resource_arbiter.establish_if_needed()
+	for collectable in get_tree().get_nodes_in_group("collectables"):
+		collectable.arbiter = resource_arbiter
 
 
 ## Creates the avatar for one peer — ourselves or someone else — and gives
@@ -78,3 +84,4 @@ func _remove_player(id: int) -> void:
 	var player: Node = players.get_node_or_null(str(id))
 	if player:
 		player.queue_free()
+	resource_arbiter.reelect_if_current_disconnected(id)

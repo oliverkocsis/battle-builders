@@ -40,10 +40,10 @@ Released so far:
 - An inventory with stacking and a resource HUD.
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
-- Playing together: the game joins a shared session automatically, and every connected player sees everyone else appear and move around in real time.
+- Playing together: the game joins a shared session automatically; every connected player sees everyone else appear and move around in real time, and building/removing walls and floors and collecting from trees and rocks are shared too.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — shared terrain, resource collection, session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
+Not yet released, but planned for V0.1 — see [BACKLOG.md](BACKLOG.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
@@ -100,7 +100,9 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 
 - The game joins a shared session automatically; there is no menu, code or invite step to play together.
 - Every connected player sees every other connected player's character appear and move around in real time.
-- Building, removing, collecting and everything else about the world is still local to each player for now — only movement is shared. See [BACKLOG.md](BACKLOG.md) for the rest of co-op play, still to come.
+- Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
+- Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
+- Session permissions, shared combat and the rest of co-op play are still to come — see [BACKLOG.md](BACKLOG.md).
 
 ### Interface
 

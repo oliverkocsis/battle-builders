@@ -112,18 +112,42 @@ func _move(delta: float) -> void:
 
 
 ## Pak: takes down a block you built if one is right in front, otherwise
-## collects from whatever tree or rock is highlighted.
+## collects from whatever tree or rock is highlighted. Collecting is shared
+## (BB-035): whether anything is actually left is decided over the network,
+## so the result arrives through interaction_target's collected or
+## collect_blocked signal rather than straight away.
 func interact() -> void:
 	if construction and construction.take_down_in_front():
 		return
 	if interaction_target == null:
 		return
-	var material := interaction_target.resource_type
-	var added := interaction_target.collect_into(inventory)
-	if added > 0:
-		collected.emit(material, added)
-	else:
-		inventory_full.emit(material)
+	if not inventory.has_room_for(interaction_target.resource_type):
+		inventory_full.emit(interaction_target.resource_type)
+		return
+
+	var target := interaction_target
+	target.collected.connect(_on_target_collected.bind(target), CONNECT_ONE_SHOT)
+	target.collect_blocked.connect(_on_target_collect_blocked.bind(target), CONNECT_ONE_SHOT)
+	target.request_collect()
+
+
+func _on_target_collected(material: ResourceType, amount: int, target: Collectable) -> void:
+	# The sibling connection below never got its turn (only one of the two
+	# signals ever fires per request) and CONNECT_ONE_SHOT only clears the
+	# one that fires, so it must be disconnected here too, or it is still
+	# listening next time this same tree or rock answers collect_blocked.
+	var sibling := _on_target_collect_blocked.bind(target)
+	if is_instance_valid(target) and target.collect_blocked.is_connected(sibling):
+		target.collect_blocked.disconnect(sibling)
+	inventory.add_items(material, amount)
+	collected.emit(material, amount)
+
+
+func _on_target_collect_blocked(material: ResourceType, target: Collectable) -> void:
+	var sibling := _on_target_collected.bind(target)
+	if is_instance_valid(target) and target.collected.is_connected(sibling):
+		target.collected.disconnect(sibling)
+	inventory_full.emit(material)
 
 
 ## Finds the closest collectable within reach and highlights it. A block

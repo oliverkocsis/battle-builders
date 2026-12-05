@@ -27,6 +27,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 - **Data-driven values.** Gameplay statistics live in `@export` variables or `.tres` Resource files under `data/`, not hardcoded in scripts, so the designers can change them in the Inspector.
 - **Named input actions.** All controls go through Godot's `InputMap`; touch buttons and keyboard keys press the same named actions, so gameplay code never checks which input device is active.
 - **Separation of responsibilities.** The player controller does not manage construction costs, saves, or progression directly; systems communicate through direct calls and Godot signals.
+- **No server-side game logic (yet).** The relay (BB-032) is scene-less — it routes RPCs between clients but runs none of the game's own logic. Shared state that every client can keep converged on its own (terrain) is just broadcast to everyone. Where exactly one decision has to be made (which player's collect request wins a race), clients elect one of themselves to decide, rather than trusting whoever asks first — see Terrain sync and Resource decision-maker election in Components above. Phase 6 in [BACKLOG.md](BACKLOG.md) would move this logic onto the relay itself.
 - **Tiles over scenes for simple construction.** Walls and floors are tiles on a `ConstructionLayer`, not individual scene instances, so the world can hold thousands of built tiles without becoming slow. Interactive objects (chests, future machines) get their own scenes.
 - Avoid premature abstraction, generic frameworks and unused systems — build only what the current change request needs.
 
@@ -48,8 +49,11 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Multiplayer relay server | Headless server peer run on the `bb-relay` VM | `scenes/server/relay_server.gd` |
 | Player avatar spawning | Spawns one player avatar per connected peer (self included), keyed by peer id | `Players` container + spawn logic in `scenes/main/game.gd` |
 | Player movement sync | Replicates each avatar's position/facing from its authority to every other peer | `MultiplayerSynchronizer` on `scenes/player/player.tscn` |
+| Terrain sync | Broadcasts wall/floor placement and removal to every connected peer; catches up a late-joining peer | `TerrainSync` node under `ConstructionController`, `systems/network/terrain_sync.gd` |
+| Resource collect arbitration | Grants/denies a collect request so two players can't both collect the same tree/rock | `Collectable`'s request/confirm/deny RPCs, `scenes/world/collectable.gd` |
+| Resource decision-maker election | Elects one connected peer, once per session, to arbitrate collect requests; re-elects if it disconnects | `ResourceArbiter` node in `scenes/main/game.tscn`, `systems/network/resource_arbiter.gd` |
 
-Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md). Multiplayer session management (BB-032) and player movement synchronization (BB-033) are implemented; terrain sync, resource-transaction sync, session permissions and shared combat (BB-034 onward) are not yet.
+Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [BACKLOG.md](BACKLOG.md). Multiplayer session management (BB-032), player movement synchronization (BB-033), shared terrain (BB-034), shared resource collection (BB-035) and its sticky decision-maker refinement (BB-041) are implemented; session permissions and shared combat (BB-036 onward) are not yet.
 
 ## Data Models
 
@@ -96,6 +100,24 @@ A third headless test (`tests/player_sync_test.gd`) checks player movement synch
 
 ```sh
 godot --headless --path . --script tests/player_sync_test.gd
+```
+
+A fourth headless test (`tests/terrain_sync_test.gd`) checks shared terrain (BB-034) the same way: two clients build and dismantle a wall and confirm it converges on the other, then a third client joins only after the wall already exists and confirms it catches up through a terrain snapshot instead of starting blank.
+
+```sh
+godot --headless --path . --script tests/terrain_sync_test.gd
+```
+
+A fifth headless test (`tests/resource_collect_test.gd`) checks shared resource collection (BB-035): two clients request to collect from "the same" tree (same node name/path on both) in the same frame, and confirms exactly one is granted the material, the other is told it's gone, and the tree disappears on both once empty.
+
+```sh
+godot --headless --path . --script tests/resource_collect_test.gd
+```
+
+A sixth headless test (`tests/resource_decision_maker_test.gd`) checks the sticky decision-maker election (BB-041): a client joining late defers to whoever was already established as the decision-maker, even when its own (effectively random) peer id would otherwise look lower, and every remaining client agrees on the same replacement once the current decision-maker actually disconnects.
+
+```sh
+godot --headless --path . --script tests/resource_decision_maker_test.gd
 ```
 
 Manual playtesting on a real tablet remains essential for feel, performance and touch-control usability — the web export is slower than a native build.

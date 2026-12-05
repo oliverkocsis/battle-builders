@@ -115,6 +115,7 @@ var target_cell: Vector2i = Vector2i.ZERO
 var player_built: Dictionary[Vector2i, BuildingDefinition] = {}
 
 @onready var highlight: CellHighlight = $CellHighlight
+@onready var terrain_sync: TerrainSync = $TerrainSync
 
 
 func _ready() -> void:
@@ -278,7 +279,10 @@ func take_down_in_front() -> bool:
 
 
 ## Builds something on a tile if every rule allows it. Nothing is paid and
-## nothing changes when a rule says no.
+## nothing changes when a rule says no. The tile itself only changes once
+## terrain_sync echoes the build back (see apply_build) — that way the
+## player who built it and everyone else watching it appear always go
+## through the exact same code path.
 func try_build(building: BuildingDefinition, cell: Vector2i) -> bool:
 	var result := check_build(building, cell)
 	if result != Check.OK:
@@ -286,15 +290,13 @@ func try_build(building: BuildingDefinition, cell: Vector2i) -> bool:
 		return false
 
 	player.inventory.consume(building.cost_material, building.cost_amount)
-	construction_layer.set_cell(cell, 0, building.tile_atlas_coords)
-	player_built[cell] = building
-	_set_bridged(cell, true)
-	built.emit(building, cell)
-	construction_changed.emit(cell)
+	terrain_sync.broadcast_build.rpc(building.id, cell)
 	return true
 
 
 ## Takes down something the player built and gives the materials back.
+## As with try_build, the tile itself only changes once terrain_sync echoes
+## the dismantle back (see apply_dismantle).
 func try_dismantle(cell: Vector2i) -> bool:
 	var result := check_dismantle(cell)
 	if result != Check.OK:
@@ -302,13 +304,32 @@ func try_dismantle(cell: Vector2i) -> bool:
 		return false
 
 	var building: BuildingDefinition = player_built[cell]
+	player.inventory.add_items(building.cost_material, building.cost_amount)
+	terrain_sync.broadcast_dismantle.rpc(cell)
+	return true
+
+
+## Puts a building down on a tile, the same way on every connected client:
+## reached through try_build's broadcast for the player paying for it, and
+## through a late-joining client catching up on terrain built before it
+## joined (see TerrainSync.receive_terrain_snapshot). Never touches a
+## backpack — only try_build does that, and only the acting player's own.
+func apply_build(building: BuildingDefinition, cell: Vector2i) -> void:
+	construction_layer.set_cell(cell, 0, building.tile_atlas_coords)
+	player_built[cell] = building
+	_set_bridged(cell, true)
+	built.emit(building, cell)
+	construction_changed.emit(cell)
+
+
+## Mirror of apply_build, for taking something down.
+func apply_dismantle(cell: Vector2i) -> void:
+	var building: BuildingDefinition = player_built[cell]
 	construction_layer.erase_cell(cell)
 	player_built.erase(cell)
 	_set_bridged(cell, false)
-	player.inventory.add_items(building.cost_material, building.cost_amount)
 	dismantled.emit(building, cell)
 	construction_changed.emit(cell)
-	return true
 
 
 # ------------------------------------------------------------------- rules
@@ -439,3 +460,13 @@ func describe(result: Check, building: BuildingDefinition = null) -> String:
 
 func _atlas_source() -> TileSetAtlasSource:
 	return construction_layer.tile_set.get_source(0) as TileSetAtlasSource
+
+
+## Looks up one of this controller's buildings by its save-stable id, to
+## turn a building_id sent over the network back into the real resource —
+## the resource itself is never sent, only this id.
+func find_building_by_id(id: String) -> BuildingDefinition:
+	for building in buildings:
+		if building.id == id:
+			return building
+	return null
