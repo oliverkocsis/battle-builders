@@ -189,5 +189,5 @@ authoritative server removes the need for client-side election entirely).
 
 ## Release
 
-- Date: _pending_
-- Version or release reference: _pending_
+- Date: 2026-12-05
+- Version or release reference: commit `c1c9626` (BB-034, BB-035, BB-041: Shared terrain, shared resource collection, sticky decision-maker) on `main`
