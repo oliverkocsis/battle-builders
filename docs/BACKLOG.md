@@ -31,15 +31,6 @@ Digging soil is cut from V0.1: the game is viewed top-down, so there is no "unde
 
 **Reprioritized 2026-12-04:** co-op multiplayer (formerly Phase 5) is pulled forward to right after this point, ahead of the remaining solo-gameplay stories below (BB-017 onward). BB-032 through BB-036 have no gameplay prerequisites beyond what's already built and can start immediately; BB-037 through BB-040 depend on combat/boss/save stories that still appear later in this list, so build those dependencies first even though they're written here.
 
-### BB-032 — Implement session management
-
-**Context**
-Playing together starts with players being able to join a shared game; every other multiplayer story builds on this. The game is Web-export only, and browsers cannot accept incoming connections, so "host a session on a local network" isn't possible as originally scoped — the design was changed before implementation to a small always-on relay instead. Done: all players now connect to a single shared session on a small Compute Engine VM (`bb-relay`, project `battle-builders-3669`) acting as the server peer in Godot's high-level multiplayer model, over `WebSocketMultiplayerPeer`.
-
-**Requirements**
-- ~~Host a private game session and have other players join it on a local network.~~ Replaced by: join the shared relay session automatically when the game starts (Web build only; see `systems/network/multiplayer_relay.gd`).
-- Room/session codes for multiple concurrent games are out of scope for this story — every connected client currently shares one session.
-
 ### BB-033 — Implement player synchronization
 
 **Context**
