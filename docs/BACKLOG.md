@@ -31,54 +31,6 @@ Digging soil is cut from V0.1: the game is viewed top-down, so there is no "unde
 
 **Reprioritized 2026-12-04:** co-op multiplayer (formerly Phase 5) is pulled forward to right after this point, ahead of the remaining solo-gameplay stories below (BB-017 onward). BB-032 through BB-036 have no gameplay prerequisites beyond what's already built and can start immediately; BB-037 through BB-040 depend on combat/boss/save stories that still appear later in this list, so build those dependencies first even though they're written here.
 
-### BB-034 — Implement shared terrain synchronization
-
-**Context**
-Building together is a core pitch of Battle Builders; one player's walls and floors must be the same for everyone in the session.
-
-**Requirements**
-- Synchronize placing and removing floors and walls across all clients in the session.
-- Depends on BB-012 through BB-016 (building and removal, done) and BB-032.
-
-### BB-035 — Implement resource transaction synchronization
-
-**Context**
-Two players reaching for the same tree or rock at once must not both collect it.
-
-**Requirements**
-- Prevent duplicate collection of the same resource instance across clients.
-- Depends on BB-032.
-
-### BB-041 — Make the shared-resource decision-maker sticky
-
-**Context**
-BB-035 picks the player who decides a collect request ("whichever connected
-player currently has the lowest id") fresh, from scratch, on every single
-request. That has a disclosed edge case: a player who just joined can
-immediately become the decision-maker for a tree or rock that others had
-already partly collected before they arrived, since they haven't caught up
-on it. Electing the decision-maker once and keeping them for as long as
-they stay connected, instead of recomputing it per request, shrinks that
-window from "every request" down to "only right after the current
-decision-maker disconnects."
-
-**Requirements**
-- Elect one decision-maker per session (not per request, and not per
-  object) using the same "lowest currently connected id" rule already in
-  place — no real coin-flip needed, since ids are already handed out
-  essentially at random; the only change is computing it once and
-  sticking with the answer.
-- A player joining partway through is told who the current decision-maker
-  is, rather than guessing — similar in spirit to how a late joiner
-  already catches up on existing terrain (BB-034).
-- When the current decision-maker disconnects, every remaining player
-  elects the same replacement (same rule, re-run once) rather than each
-  independently recomputing and possibly disagreeing.
-- Does not fully remove the original edge case — a freshly-elected
-  replacement could still be behind on a specific object it hasn't
-  interacted with — but makes it meaningfully rarer.
-- Depends on BB-035.
-
 ### BB-036 — Implement session permissions
 
 **Context**
