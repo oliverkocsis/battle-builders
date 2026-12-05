@@ -31,16 +31,6 @@ Digging soil is cut from V0.1: the game is viewed top-down, so there is no "unde
 
 **Reprioritized 2026-12-04:** co-op multiplayer (formerly Phase 5) is pulled forward to right after this point, ahead of the remaining solo-gameplay stories below (BB-017 onward). BB-032 through BB-036 have no gameplay prerequisites beyond what's already built and can start immediately; BB-037 through BB-040 depend on combat/boss/save stories that still appear later in this list, so build those dependencies first even though they're written here.
 
-### BB-033 — Implement player synchronization
-
-**Context**
-Once two players share a session, each needs to see the other move in real time. Basic interactions were originally scoped into this story too, but are already covered by their own stories below (BB-034: terrain, BB-035: resource collection) — kept out of BB-033 to land the simplest useful slice first.
-
-**Requirements**
-- Synchronize player position and movement in real time across clients. Other players must appear and move on screen.
-- Interactions (building, collecting) are out of scope here — see BB-034 and BB-035.
-- Depends on BB-032.
-
 ### BB-034 — Implement shared terrain synchronization
 
 **Context**
