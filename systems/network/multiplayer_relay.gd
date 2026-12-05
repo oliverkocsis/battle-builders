@@ -13,10 +13,13 @@ signal disconnected
 signal player_joined(id: int)
 signal player_left(id: int)
 
-## Static IP reserved for the "bb-relay" VM in the battle-builders-3669
-## GCP project (us-central1-a). Update here if the VM is ever recreated.
-const RELAY_ADDRESS: String = "136.111.161.160"
-const RELAY_PORT: int = 9000
+## Hostname for the "bb-relay" VM in the battle-builders-3669 GCP project
+## (us-central1-a), connected to over TLS. An nginx reverse proxy on the VM
+## terminates wss:// and forwards to the plain WebSocketMultiplayerPeer
+## server on localhost:9000 (see scenes/server/relay_server.gd) — browsers
+## loading the game over https:// cannot open a plain ws:// connection
+## (mixed content), so the relay must be reached as wss://.
+const RELAY_URL: String = "wss://relay.battlebuilders.nl"
 
 
 func _ready() -> void:
@@ -36,7 +39,7 @@ func _ready() -> void:
 
 func connect_to_relay() -> void:
 	var peer: WebSocketMultiplayerPeer = WebSocketMultiplayerPeer.new()
-	var err: Error = peer.create_client("ws://%s:%d" % [RELAY_ADDRESS, RELAY_PORT])
+	var err: Error = peer.create_client(RELAY_URL)
 	if err != OK:
 		print("Could not start relay connection: ", err)
 		connection_failed.emit()

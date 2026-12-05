@@ -62,7 +62,7 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 ## Integrations
 
-**Multiplayer relay (BB-032).** The Web build connects to a small always-on relay VM (`bb-relay`, Google Cloud project `battle-builders-3669`, `us-central1-a`, always-free `e2-micro`) that acts as the server peer in Godot's high-level multiplayer model. Players' browsers can't accept incoming connections, so this relay — not any player's own device — is the "host". `systems/network/multiplayer_relay.gd` (an autoload) is the client side; `scenes/server/relay_server.gd` is the headless server entry point, deployed via `deploy/deploy_relay.sh` and run under systemd (`deploy/bb-relay.service`). Both are excluded from the Web export (`export_presets.cfg`'s `exclude_filter`) since they're not part of what players run. No other accounts, analytics or external services are used. `JavaScriptBridge` is used only locally, to flush the web save to browser storage.
+**Multiplayer relay (BB-032).** The Web build connects to a small always-on relay VM (`bb-relay`, Google Cloud project `battle-builders-3669`, `us-central1-a`, always-free `e2-micro`) that acts as the server peer in Godot's high-level multiplayer model. Players' browsers can't accept incoming connections, so this relay — not any player's own device — is the "host". `systems/network/multiplayer_relay.gd` (an autoload) is the client side; `scenes/server/relay_server.gd` is the headless server entry point, deployed via `deploy/deploy_relay.sh` and run under systemd (`deploy/bb-relay.service`). Both are excluded from the Web export (`export_presets.cfg`'s `exclude_filter`) since they're not part of what players run. The relay server itself speaks plain, unencrypted WebSocket on `localhost:9000`; since the game is served over `https://`, browsers refuse a direct `ws://` connection to it as mixed content, so an nginx reverse proxy on the VM (`deploy/relay-nginx.conf`, installed by `deploy/enable_relay_nginx.sh`) terminates TLS at `wss://relay.battlebuilders.nl` (cert from Let's Encrypt via certbot, auto-renewing) and forwards to the relay over plain WebSocket locally. No other accounts, analytics or external services are used. `JavaScriptBridge` is used only locally, to flush the web save to browser storage.
 
 ## Development Standards
 
@@ -101,7 +101,7 @@ Manual playtesting on a real tablet remains essential for feel, performance and 
 
 ## Configuration
 
-Gameplay balancing values are `@export` variables on the relevant scenes/nodes (player stats, construction costs, boss stats) or fields on their `.tres` Resource files under `data/` — see [PRODUCT.md](PRODUCT.md) for the current values. There are no environment variables or secrets to configure. The one piece of infrastructure config is the relay's address (`RELAY_ADDRESS`/`RELAY_PORT` constants in `systems/network/multiplayer_relay.gd`), which is public information (any player's client already knows it) rather than a secret.
+Gameplay balancing values are `@export` variables on the relevant scenes/nodes (player stats, construction costs, boss stats) or fields on their `.tres` Resource files under `data/` — see [PRODUCT.md](PRODUCT.md) for the current values. There are no environment variables or secrets to configure. The one piece of infrastructure config is the relay's URL (`RELAY_URL` constant in `systems/network/multiplayer_relay.gd`), which is public information (any player's client already knows it) rather than a secret.
 
 ## Deployment and Release
 
@@ -126,5 +126,6 @@ The game client is a static web build with no accounts or server-side player sta
 
 - **Redeploy the relay** (after changing `scenes/server/relay_server.gd` or anything else it needs): `deploy/deploy_relay.sh`. Requires `gcloud` authenticated as an account with access to `battle-builders-3669`.
 - **Check relay status/logs:** `gcloud compute ssh bb-relay --project=battle-builders-3669 --zone=us-central1-a --tunnel-through-iap --command="sudo systemctl status bb-relay; sudo journalctl -u bb-relay -n 50 --no-pager"`.
-- **Static IP:** reserved as `bb-relay-ip` so the address in `multiplayer_relay.gd` stays valid across VM restarts; it would need updating only if the VM itself were recreated.
+- **TLS reverse proxy:** nginx + certbot in front of the relay (see the Integrations section above). Set up once via `deploy/enable_relay_nginx.sh`; re-run it (or just `sudo certbot renew` on the VM) only if the VM is recreated — certbot's own systemd timer otherwise renews the certificate automatically. Requires the `allow-relay-https` firewall rule (`tcp:80,443`, target tag `bb-relay`) and the `relay.battlebuilders.nl` DNS A record (at GoDaddy, pointed at the static IP below) to already exist.
+- **Static IP:** reserved as `bb-relay-ip` so the address `relay.battlebuilders.nl` resolves to stays valid across VM restarts; it would need updating (the DNS record, and reissuing the TLS cert) only if the VM itself were recreated.
 - No player data passes through or is stored by the relay beyond live session state (connected peer IDs); it does not persist anything to disk.
