@@ -72,6 +72,12 @@ func _ready() -> void:
 ## _handle_collect_request), and there is no "envelope" to read a sender
 ## from when a call never actually touches the network.
 func request_collect() -> void:
+	# The arbiter briefly has no decision-maker yet right after joining an
+	# online session (see game.gd) — treat a press in that narrow window as
+	# simply not registering, same as it would with nothing highlighted,
+	# rather than sending an RPC to an invalid peer id.
+	if arbiter == null or not arbiter.has_decision_maker():
+		return
 	_handle_collect_request.rpc_id(arbiter.get_decision_maker_id(), multiplayer.get_unique_id())
 
 

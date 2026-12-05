@@ -131,6 +131,12 @@ func _ready() -> void:
 ##   put it there and red with a cross if not.
 ## - Otherwise there is no square.
 func _process(_delta: float) -> void:
+	# In an online session this runs before game.gd has wired up player —
+	# that only happens once this client's own avatar spawns, which waits
+	# for the relay connection to actually complete.
+	if player == null:
+		return
+
 	# Walking up or down closes the Bouw list, with the keyboard or with the
 	# joystick, so nobody gets stuck standing still.
 	if is_choosing and Input.get_axis("move_up", "move_down") != 0.0:
