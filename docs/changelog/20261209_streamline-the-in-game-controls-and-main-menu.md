@@ -45,5 +45,7 @@ The game code and **Naar menu** button currently sit at the top center of the pl
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-09
+- Version or release reference: commit `08276e343d618e9a20d2e7584beddaca9fe684f6`
+- [GitHub Pages run 48397071933](https://github.com/oliverkocsis/battle-builders/actions/runs/48397071933) passed the Web export, gameplay smoke test and account-free multiplayer integration test, then published the client. The run reported the existing Node.js 20 deprecation warning.
+- On [the live site](https://battlebuilders.nl/), Chromium verified uppercase entry, creating a world, copying its invite from the top-right HUD, returning to the pixel-art menu, and joining the same world from the copied invite. The Web client used the existing production relay.
