@@ -88,5 +88,8 @@ documents the current synchronization limitation.
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-09
+- Version or release reference: commit `61ab0135c48a10bacd6f3eb8020003ac0d72e8d3`
+- The production relay restarted successfully with the matching source files and its persistent state directory. [GitHub Pages run 48384900175](https://github.com/oliverkocsis/battle-builders/actions/runs/48384900175) passed the gameplay and multiplayer tests and published the Web build.
+- Two Chrome clients created and joined the same world on [the live site](https://battlebuilders.nl/) over the public TLS relay. The copied invitation opened that world, the relay wrote its save, and the same browser reopened it after both clients left.
+- GitHub Actions reported the existing Node.js runtime warning tracked in BB-031. The user accepted release with physical tablet testing outstanding.

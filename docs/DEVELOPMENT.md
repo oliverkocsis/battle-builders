@@ -137,6 +137,7 @@ Gameplay values live on the relevant scenes or in `.tres` files under `data/`. N
 - **Size budget:** the raw export is about 38 MB (mostly the Godot `.wasm`); GitHub Pages serves it gzipped, so the real download is roughly 10 MB, within the 25 MB budget in [PRODUCT.md](PRODUCT.md).
 - **Release identification:** this project has not yet made a formal versioned release. Until it does, the published GitHub Pages site tracks the tip of `main`, traceable to the corresponding commit. When a version is released, record its Git tag or commit and the date in the change request's Release section (see [change request records](#change-request-records)) and in this section.
 - **2026-12-09 documentation release:** [Project structure migration](changelog/20261209_align-the-project-structure-with-the-product-development-template.md), deployed from commit `397d5fa` in [GitHub Pages run 48378825911](https://github.com/oliverkocsis/battle-builders/actions/runs/48378825911).
+- **2026-12-09 multiplayer release:** [Account-free multiplayer games](changelog/20261209_account-free-multiplayer-games.md), deployed from commit `61ab013` in [GitHub Pages run 48384900175](https://github.com/oliverkocsis/battle-builders/actions/runs/48384900175). The matching production relay was verified with browser clients on the live site.
 - **Rollback:** revert the merge commit on `main` and let the deployment workflow republish; GitHub Pages serves whatever `main` last exported.
 
 ### Change request records
