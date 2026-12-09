@@ -68,6 +68,9 @@ jobs:
       - name: Run the smoke test
         run: ./godot --headless --path . --script tests/smoke_test.gd
 
+      - name: Run the account-free multiplayer test
+        run: ./godot --headless --path . --script tests/account_free_games_test.gd
+
       - name: Add a .nojekyll file
         # Without this, GitHub Pages' Jekyll step ignores files starting with
         # an underscore, which can silently break a build.

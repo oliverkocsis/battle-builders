@@ -27,8 +27,8 @@ Use one Godot version throughout development; do not upgrade automatically when 
 - **Data-driven values.** Gameplay statistics live in `@export` variables or `.tres` Resource files under `data/`, not hardcoded in scripts, so the designers can change them in the Inspector.
 - **Named input actions.** All controls go through Godot's `InputMap`; touch buttons and keyboard keys press the same named actions, so gameplay code never checks which input device is active.
 - **Separation of responsibilities.** The player controller does not manage construction costs, saves, or progression directly; systems communicate through direct calls and Godot signals.
-- **No server-side game logic (yet).** The relay (BB-032) is scene-less — it routes RPCs between clients but runs none of the game's own logic. Shared state that every client can keep converged on its own (terrain) is just broadcast to everyone. Where exactly one decision has to be made (which player's collect request wins a race), clients elect one of themselves to decide, rather than trusting whoever asks first — see Terrain sync and Resource decision-maker election in Components above. The [multiplayer infrastructure backlog](backlog/0500-multiplayer-infrastructure.md) would move this logic onto the relay itself.
-- **A fresh connection's own peer list can briefly lag behind reality over a real network.** Every automated test connects over local loopback, where this settles in well under a frame; two genuinely separate real clients over the real internet were confirmed to sometimes still be learning about each other a moment after `MultiplayerRelay.connected` fires. Anything that runs exactly once right at join time — a late joiner's first terrain-snapshot request, electing the resource decision-maker — must either tolerate and retry past a too-early answer (terrain snapshots) or wait a short grace period before the one attempt that can't be undone (the decision-maker election, which never re-elects once it has an answer) — see `game.gd`'s `_spawn_self_and_known_peers()`/`_retry_terrain_catch_up()`. Confirmed live against `battlebuilders.nl` with two real clients, not just the local multi-peer-in-one-process tests, which never reproduced it.
+- **The relay owns shared worlds.** The server starts a headless map for each occupied world. It admits players, validates construction and collection, writes shared changes before acknowledging them, and sends snapshots and updates only to members of the selected world.
+- **The client drives movement and inventory.** Movement is forwarded by the relay. The browser validates material costs and inventory space, then updates its backpack when the server confirms the world change. The server validates world geometry, range, and availability using reported player positions. A modified client can bypass its own inventory checks. A short-lived tab ticket lets a reconnecting tab recover the last committed action receipt.
 - **Tiles over scenes for simple construction.** Walls and floors are tiles on a `ConstructionLayer`, not individual scene instances, so the world can hold thousands of built tiles without becoming slow. Interactive objects (chests, future machines) get their own scenes.
 - Avoid premature abstraction, generic frameworks and unused systems — build only what the current change request needs.
 
@@ -46,15 +46,12 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Construction controller | Validates and applies placement/removal rules | `ConstructionController` node in `scenes/main/game.tscn` |
 | Building panel / key help | On-screen block list and the keyboard key-help card | `scenes/ui/` |
 | Touch controls | On-screen joystick and action buttons (Pak/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
-| Multiplayer relay client | Connects the Web build to the shared session, exposes connect/disconnect/peer signals | `systems/network/multiplayer_relay.gd` (autoload) |
-| Multiplayer relay server | Headless server peer run on the `bb-relay` VM | `scenes/server/relay_server.gd` |
-| Player avatar spawning | Spawns one player avatar per connected peer (self included), keyed by peer id | `Players` container + spawn logic in `scenes/main/game.gd` |
-| Player movement sync | Replicates each avatar's position/facing from its authority to every other peer | `MultiplayerSynchronizer` on `scenes/player/player.tscn` |
-| Terrain sync | Broadcasts wall/floor placement and removal to every connected peer; catches up a late-joining peer | `TerrainSync` node under `ConstructionController`, `systems/network/terrain_sync.gd` |
-| Resource collect arbitration | Grants/denies a collect request so two players can't both collect the same tree/rock | `Collectable`'s request/confirm/deny RPCs, `scenes/world/collectable.gd` |
-| Resource decision-maker election | Elects one connected peer, once per session, to arbitrate collect requests; re-elects if it disconnects | `ResourceArbiter` node in `scenes/main/game.tscn`, `systems/network/resource_arbiter.gd` |
+| Multiplayer lobby | Create, join by code or link, continue, and reconnect | `scenes/main/lobby.gd` |
+| Multiplayer protocol | Room admission, snapshots, roster, movement, and shared actions | `systems/network/multiplayer_relay.gd` |
+| Multiplayer server | Validates shared actions, routes updates within a room, and saves each shared world | `scenes/server/relay_server.gd`, `scenes/server/game_sessions.gd`, `scenes/server/game_world.gd` |
+| Player avatar spawning | Spawns and updates room members by peer ID | `scenes/main/game.gd` |
 
-Systems not yet implemented (resource gathering beyond collectables' current state, combat, enemy AI, boss system, economy, save system, crafting, progression, machines, vehicles, audio) are introduced only when their backlog item is in progress — see [backlog](backlog/). Multiplayer session management (BB-032), player movement synchronization (BB-033), shared terrain (BB-034), shared resource collection (BB-035) and its sticky decision-maker refinement (BB-041) are implemented; session permissions and shared combat (BB-036 onward) are not yet.
+Planned systems include session permissions, combat, enemy AI, the boss, economy, personal save and progression, crafting, machines, vehicles, and audio. See the [backlog](backlog/).
 
 ## Data Models
 
@@ -69,7 +66,9 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 ## Integrations
 
-**Multiplayer relay (BB-032).** The Web build connects to a small always-on relay VM (`bb-relay`, Google Cloud project `battle-builders-3669`, `us-central1-a`, always-free `e2-micro`) that acts as the server peer in Godot's high-level multiplayer model. Players' browsers can't accept incoming connections, so this relay — not any player's own device — is the "host". `systems/network/multiplayer_relay.gd` (an autoload) is the client side; `scenes/server/relay_server.gd` is the headless server entry point, deployed via `deploy/deploy_relay.sh` and run under systemd (`deploy/bb-relay.service`). Both are excluded from the Web export (`export_presets.cfg`'s `exclude_filter`) since they're not part of what players run. The relay server itself speaks plain, unencrypted WebSocket on `localhost:9000`; since the game is served over `https://`, browsers refuse a direct `ws://` connection to it as mixed content, so an nginx reverse proxy on the VM (`deploy/relay-nginx.conf`, installed by `deploy/enable_relay_nginx.sh`) terminates TLS at `wss://relay.battlebuilders.nl` (cert from Let's Encrypt via certbot, auto-renewing) and forwards to the relay over plain WebSocket locally. No other accounts, analytics or external services are used. `JavaScriptBridge` is used only locally, to flush the web save to browser storage.
+**Multiplayer relay.** The Web build connects to `wss://relay.battlebuilders.nl`. nginx terminates TLS and forwards to `127.0.0.1:9000` on the always-on `bb-relay` VM in GCP project `battle-builders-3669`, zone `us-central1-a`. `deploy/deploy_relay.sh` imports the runtime assets and installs the systemd service. The Web export includes the shared RPC script and excludes the headless server scripts.
+
+**World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, and a bounded set of recent action receipts. Backpacks and accounts are outside this storage. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
 
 ## Development Standards
 
@@ -97,28 +96,16 @@ A second headless test (`tests/multiplayer_relay_test.gd`) checks the relay mech
 godot --headless --path . --script tests/multiplayer_relay_test.gd
 ```
 
-A third headless test (`tests/player_sync_test.gd`) checks player movement synchronization (BB-033): it runs a relay server plus two independent clients in one process (each bound to its own `SceneMultiplayer` via `SceneTree.set_multiplayer()`, mirroring `relay_server.gd`'s real server-relayed session rather than the bare transport-only peer in the relay test above), spawns an avatar for each peer under both clients, and confirms a moved avatar's position converges on the non-authority copy over real WebSocket traffic:
+The account-free multiplayer integration test starts the same relay entry point used in production and connects separate WebSocket clients on localhost. It covers separate rooms, codes and invites, capacity, movement routing, late joins, concurrent collection, creator departure, reconnect receipts, persistence through a relay restart, expiration, and failed-code throttling.
 
 ```sh
-godot --headless --path . --script tests/player_sync_test.gd
+godot --headless --path . --script tests/account_free_games_test.gd
 ```
 
-A fourth headless test (`tests/terrain_sync_test.gd`) checks shared terrain (BB-034) the same way: two clients build and dismantle a wall and confirm it converges on the other, then a third client joins only after the wall already exists and confirms it catches up through a terrain snapshot instead of starting blank.
+For local browser testing, start the relay and serve the exported game on `http://127.0.0.1:8000`. Web exports served from localhost use `ws://127.0.0.1:9000` when opened at that address.
 
 ```sh
-godot --headless --path . --script tests/terrain_sync_test.gd
-```
-
-A fifth headless test (`tests/resource_collect_test.gd`) checks shared resource collection (BB-035): two clients request to collect from "the same" tree (same node name/path on both) in the same frame, and confirms exactly one is granted the material, the other is told it's gone, and the tree disappears on both once empty.
-
-```sh
-godot --headless --path . --script tests/resource_collect_test.gd
-```
-
-A sixth headless test (`tests/resource_decision_maker_test.gd`) checks the sticky decision-maker election (BB-041): a client joining late defers to whoever was already established as the decision-maker, even when its own (effectively random) peer id would otherwise look lower, and every remaining client agrees on the same replacement once the current decision-maker actually disconnects.
-
-```sh
-godot --headless --path . --script tests/resource_decision_maker_test.gd
+godot --headless --path . --script scenes/server/relay_server.gd -- --world-directory=/tmp/battle-builders-local-worlds
 ```
 
 Manual playtesting on a real tablet remains essential for feel, performance and touch-control usability — the web export is slower than a native build.
@@ -132,7 +119,7 @@ Manual playtesting on a real tablet remains essential for feel, performance and 
 
 ## Configuration
 
-Gameplay balancing values are `@export` variables on the relevant scenes/nodes (player stats, construction costs, boss stats) or fields on their `.tres` Resource files under `data/` — see [PRODUCT.md](PRODUCT.md) for the current values. There are no environment variables or secrets to configure. The one piece of infrastructure config is the relay's URL (`RELAY_URL` constant in `systems/network/multiplayer_relay.gd`), which is public information (any player's client already knows it) rather than a secret.
+Gameplay values live on the relevant scenes or in `.tres` files under `data/`. Native clients can override the public relay URL with `-- --relay-url=ws://127.0.0.1:9000`. The server accepts `--port=` and `--world-directory=` after the `--` separator.
 
 ## Deployment and Release
 
@@ -162,10 +149,10 @@ Keep a request in the backlog until its release is confirmed. Delete its backlog
 
 ## Operations
 
-The game client is a static web build with no accounts or server-side player state — all player state (inventory, coins, progression) lives in the browser's own storage. The one backend piece is the multiplayer relay (BB-032): a small `e2-micro` Compute Engine VM (`bb-relay` in GCP project `battle-builders-3669`, `us-central1-a`) running the server peer under systemd (`bb-relay.service`, `Restart=always`).
+The game client is a static web build. The multiplayer backend is a small `e2-micro` VM running the headless relay under systemd (`bb-relay.service`, `Restart=always`).
 
 - **Redeploy the relay** (after changing `scenes/server/relay_server.gd` or anything else it needs): `deploy/deploy_relay.sh`. Requires `gcloud` authenticated as an account with access to `battle-builders-3669`.
 - **Check relay status/logs:** `gcloud compute ssh bb-relay --project=battle-builders-3669 --zone=us-central1-a --tunnel-through-iap --command="sudo systemctl status bb-relay; sudo journalctl -u bb-relay -n 50 --no-pager"`.
 - **TLS reverse proxy:** nginx + certbot in front of the relay (see the Integrations section above). Set up once via `deploy/enable_relay_nginx.sh`; re-run it (or just `sudo certbot renew` on the VM) only if the VM is recreated — certbot's own systemd timer otherwise renews the certificate automatically. Requires the `allow-relay-https` firewall rule (`tcp:80,443`, target tag `bb-relay`) and the `relay.battlebuilders.nl` DNS A record (at GoDaddy, pointed at the static IP below) to already exist.
 - **Static IP:** reserved as `bb-relay-ip` so the address `relay.battlebuilders.nl` resolves to stays valid across VM restarts; it would need updating (the DNS record, and reissuing the TLS cert) only if the VM itself were recreated.
-- No player data passes through or is stored by the relay beyond live session state (connected peer IDs); it does not persist anything to disk.
+- Release the matching relay and Web client together. This update changes the multiplayer protocol, so old clients need to reload after the release. The service state directory survives relay redeploys.

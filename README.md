@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Combat, the Slime King and saving are next. See the [Backlog](docs/backlog/) for what's left.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build walls, floors and bridges. Friends can play in shared worlds that remember their buildings and resources. Combat, the Slime King and personal saves are still in development. See the [Backlog](docs/backlog/) for what's left.
 
 ---
 
@@ -25,6 +25,11 @@ The game is playable in any modern browser — no installation, no account:
 **https://oliverkocsis.github.io/battle-builders/**
 
 It is designed for tablets, and also works with a keyboard on a computer.
+
+Start a new game, then share its code (for example `K7M-4TX`) or invitation
+link with your friends. Up to four players can play in a world. Choose
+**Laatste spel hervatten** to return on the same browser. Shared worlds expire
+after 30 days with nobody connected.
 
 Right now you can walk around the village, the forest, the rocky area and the
 boss clearing, collect wood and stone, and build with them. No mouse needed:
@@ -78,8 +83,13 @@ If you are implementing something, read the [product specification](docs/PRODUCT
 ### Running locally
 
 1. Clone the repository.
-2. Open the project in the Godot Editor.
-3. Press **F5** to run.
+2. Open the project in the Godot Editor to import the assets.
+3. Start the local relay and run a native client in separate terminals.
+
+```sh
+godot --headless --path . --script scenes/server/relay_server.gd -- --world-directory=/tmp/battle-builders-local-worlds
+godot --path . -- --relay-url=ws://127.0.0.1:9000
+```
 
 Move with **W/A/S/D** or the arrow keys and hold **Shift** to sprint. **E**
 collects (or takes down a block you built), **Q** opens the list of things to
@@ -103,8 +113,15 @@ movement, taking down refunds, and a player walled in can always get out:
 godot --headless --path . --script tests/smoke_test.gd
 ```
 
-It prints a line per check and exits non-zero if any fail. The deployment
-workflow runs it on every push.
+The multiplayer test starts its own local relay and checks room isolation,
+joining, reconnecting, and saved worlds.
+
+```sh
+godot --headless --path . --script tests/account_free_games_test.gd
+```
+
+Both tests print a line per check and exit non-zero if any fail. The deployment
+workflow runs them on every push to `main`.
 
 ### Web export
 
@@ -131,7 +148,7 @@ it needs. Serve it over HTTP instead:
 cd build/web && python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Start the local relay as above, then open `http://127.0.0.1:8000`.
 
 The raw export is about 38 MB, nearly all of it the Godot engine's `.wasm`.
 GitHub Pages serves it gzipped, so the real download is roughly **10 MB** —

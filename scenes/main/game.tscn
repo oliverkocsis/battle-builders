@@ -1,7 +1,6 @@
-[gd_scene load_steps=9 format=3 uid="uid://bbmaingamescene"]
+[gd_scene load_steps=8 format=3 uid="uid://bbmaingamescene"]
 
 [ext_resource type="Script" path="res://scenes/main/game.gd" id="0_script"]
-[ext_resource type="Script" path="res://systems/network/resource_arbiter.gd" id="8_arbiter"]
 [ext_resource type="PackedScene" uid="uid://bbvillagemap" path="res://scenes/world/village_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" uid="uid://bbtouchcontrols" path="res://scenes/ui/touch_controls.tscn" id="3_touch"]
 [ext_resource type="PackedScene" uid="uid://ckh3jxlmhbhf" path="res://scenes/ui/resource_hud.tscn" id="4_hud"]
@@ -15,9 +14,6 @@ script = ExtResource("0_script")
 [node name="VillageMap" parent="." instance=ExtResource("1_map")]
 
 [node name="Players" type="Node2D" parent="."]
-
-[node name="ResourceArbiter" type="Node" parent="."]
-script = ExtResource("8_arbiter")
 
 [node name="ConstructionController" parent="." node_paths=PackedStringArray("ground_layer", "construction_layer") instance=ExtResource("5_construction")]
 ground_layer = NodePath("../VillageMap/GroundLayer")

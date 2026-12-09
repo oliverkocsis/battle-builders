@@ -1,0 +1,345 @@
+extends Node
+
+const WORLD := preload("res://scenes/server/game_world.gd")
+const CAPACITY := 4
+const RETENTION_SECONDS := 30 * 24 * 60 * 60
+const SAVE_INTERVAL := 60.0
+const FAILED_ATTEMPTS := 8
+const GLOBAL_FAILED_ATTEMPTS := 180
+const FAILURE_WINDOW := 60_000
+const SAVE_VERSION := 1
+const MAX_RECENT_RECEIPTS := 128
+
+var relay: Node
+var save_directory := "user://worlds"
+var _worlds: Dictionary[String, Dictionary] = {}
+var _invites: Dictionary[String, String] = {}
+var _membership: Dictionary[int, String] = {}
+var _tickets: Dictionary[int, String] = {}
+var _failed_joins: Dictionary[int, Array] = {}
+var _global_failures: Array[int] = []
+var _last_action: Dictionary[int, int] = {}
+var _crypto := Crypto.new()
+
+
+func start() -> Error:
+	var error := DirAccess.make_dir_recursive_absolute(save_directory)
+	if error != OK:
+		return error
+	for filename in DirAccess.get_files_at(save_directory):
+		if not filename.ends_with(".world"):
+			continue
+		var file := FileAccess.open(save_directory.path_join(filename), FileAccess.READ)
+		if file == null:
+			return FileAccess.get_open_error()
+		var saved: Variant = file.get_var()
+		if not saved is Dictionary or saved.get("version") != SAVE_VERSION:
+			push_warning("Ignoring unreadable world save: %s" % filename)
+			continue
+		var code := filename.get_basename()
+		if not relay.valid_code(code) or not saved.get("invite") is String or not saved.get("expires") is int or not saved.get("buildings") is Dictionary or not saved.get("resources") is Dictionary:
+			push_warning("Ignoring invalid world save: %s" % filename)
+			continue
+		saved.players = {}
+		saved.receipts = saved.get("receipts", {})
+		_worlds[code] = saved
+		_invites[saved.invite] = code
+
+	_maintain_worlds()
+	var timer := Timer.new()
+	timer.wait_time = SAVE_INTERVAL
+	timer.timeout.connect(_maintain_worlds)
+	add_child(timer)
+	timer.start()
+	multiplayer.peer_disconnected.connect(_disconnect_player)
+	return OK
+
+
+func admit(peer_id: int, kind: String, invitation: String, ticket: String) -> void:
+	if _membership.has(peer_id):
+		return
+	var code := ""
+	if kind == "check":
+		if not _join_throttled(peer_id) and invitation.length() == 32:
+			code = _invites.get(invitation, "")
+			_expire_if_idle(code)
+		var available := _worlds.has(code) and _invites.has(invitation)
+		if not available and not _join_throttled(peer_id):
+			_record_failure(peer_id)
+		relay.receive_availability.rpc_id(peer_id, available)
+		return
+	if kind == "create":
+		code = _new_code()
+		var invite := _crypto.generate_random_bytes(16).hex_encode()
+		var world := {
+			"version": SAVE_VERSION,
+			"invite": invite,
+			"expires": _expires_at(),
+			"buildings": {},
+			"resources": {},
+			"receipts": {},
+			"players": {},
+		}
+		if not _save(code, world):
+			relay.receive_refusal.rpc_id(peer_id, "De wereld kon niet worden opgeslagen. Probeer opnieuw.")
+			return
+		_worlds[code] = world
+		_invites[invite] = code
+	else:
+		if _join_throttled(peer_id):
+			relay.receive_refusal.rpc_id(peer_id, "Te veel pogingen. Wacht even en probeer opnieuw.")
+			return
+		if kind == "code" and invitation.length() <= 16:
+			code = relay.normalize_code(invitation)
+		elif kind == "invite" and invitation.length() == 32:
+			code = _invites.get(invitation, "")
+		_expire_if_idle(code)
+		if not _worlds.has(code) or (_worlds[code].players.is_empty() and _worlds[code].expires <= int(Time.get_unix_time_from_system())):
+			_record_failure(peer_id)
+			relay.receive_refusal.rpc_id(peer_id, "Deze uitnodiging is ongeldig of verlopen.")
+			return
+
+	var world := _worlds[code]
+	if ticket.length() != 32:
+		ticket = _crypto.generate_random_bytes(16).hex_encode()
+	_replace_previous_connection(world, ticket)
+	if world.players.size() >= CAPACITY:
+		relay.receive_refusal.rpc_id(peer_id, "Dit spel is vol.")
+		return
+	if not world.has("scene"):
+		var scene := WORLD.new()
+		scene.world_2d = World2D.new()
+		scene.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(scene)
+		scene.restore(world)
+		world.scene = scene
+
+	_membership[peer_id] = code
+	_tickets[peer_id] = ticket
+	var state := [world.scene.spawn, Vector2.ZERO, Vector2.DOWN]
+	for other: int in _connected_members(world):
+		relay.receive_join.rpc_id(other, peer_id, state)
+	world.players[peer_id] = state
+	world.expires = _expires_at()
+
+	relay.receive_world.rpc_id(peer_id, {
+		"code": code,
+		"invite": world.invite,
+		"buildings": world.buildings,
+		"resources": world.resources,
+		"players": world.players,
+		"receipt": world.receipts.get(ticket, {}),
+	})
+
+
+func move_player(peer_id: int, position: Vector2, velocity: Vector2, facing: Vector2) -> void:
+	if not _membership.has(peer_id) or not position.is_finite() or not velocity.is_finite() or not facing.is_finite():
+		return
+	var world := _worlds[_membership[peer_id]]
+	if not world.scene.bounds.has_point(position):
+		return
+	var state := [position, velocity.limit_length(300.0), facing.limit_length()]
+	world.players[peer_id] = state
+	for other: int in _connected_members(world):
+		if other != peer_id:
+			relay.receive_motion.rpc_id(other, peer_id, state)
+
+
+func apply_action(peer_id: int, kind: String, cell: Vector2i, key: String, receipt_id: String) -> void:
+	if not _membership.has(peer_id):
+		return
+	var code := _membership[peer_id]
+	var world := _worlds[code]
+	var ticket := _tickets[peer_id]
+	var prior: Dictionary = world.receipts.get(ticket, {})
+	if prior.get("id") == receipt_id:
+		relay.receive_action.rpc_id(peer_id, prior)
+		return
+
+	var now := Time.get_ticks_msec()
+	if now - _last_action.get(peer_id, -1000) < 70 or key.length() > 160 or receipt_id.length() != 32:
+		relay.receive_action.rpc_id(peer_id, {"id": receipt_id, "ok": false})
+		return
+	_last_action[peer_id] = now
+	var transaction := {"ticket": ticket, "id": receipt_id}
+	var change := _commit_action(code, world, world.players[peer_id][0], kind, cell, key, transaction)
+	var result := {"id": receipt_id, "ok": not change.is_empty(), "amount": change.get("amount", 0)}
+	if result.ok:
+		change.erase("amount")
+		for member: int in _connected_members(world):
+			relay.receive_change.rpc_id(member, change)
+	relay.receive_action.rpc_id(peer_id, result)
+
+func _commit_action(code: String, world: Dictionary, position: Vector2, kind: String, cell: Vector2i, key: String, transaction: Dictionary) -> Dictionary:
+	var scene = world.scene
+	var construction: ConstructionController = scene.construction
+	var change := {}
+	var saved := _save_data(world)
+	if kind == "collect":
+		var resource := scene.resources.get(key) as Collectable
+		if not scene.can_collect(resource, position):
+			return {}
+		var amount := mini(resource.quantity, resource.amount_per_collect)
+		saved.resources = world.resources.duplicate()
+		saved.resources[key] = resource.quantity - amount
+		change = {"kind": kind, "key": key, "remaining": saved.resources[key], "amount": amount}
+	elif kind in ["build", "dismantle"]:
+		if position.distance_to(construction.cell_to_world(cell)) > scene.construction_range:
+			return {}
+		saved.buildings = world.buildings.duplicate()
+		if kind == "build":
+			var building := construction.find_building_by_id(key)
+			if not scene.can_build(building, cell, world.players):
+				return {}
+			saved.buildings[cell] = key
+		elif not saved.buildings.erase(cell):
+			return {}
+		change = {"kind": kind, "cell": cell, "key": key}
+	else:
+		return {}
+
+	saved.expires = _expires_at()
+	saved.receipts = world.receipts.duplicate()
+	saved.receipts.erase(transaction.ticket)
+	saved.receipts[transaction.ticket] = {
+		"id": transaction.id,
+		"ok": true,
+		"amount": change.get("amount", 0),
+	}
+	if saved.receipts.size() > MAX_RECENT_RECEIPTS:
+		saved.receipts.erase(saved.receipts.keys()[0])
+	if not _save(code, saved):
+		return {}
+	world.merge(saved, true)
+	match kind:
+		"build": construction.apply_build(construction.find_building_by_id(key), cell)
+		"dismantle": construction.apply_dismantle(cell)
+		"collect": scene.apply_resource(key, change.remaining)
+	return change
+
+
+func _disconnect_player(peer_id: int) -> void:
+	_failed_joins.erase(peer_id)
+	_last_action.erase(peer_id)
+	_tickets.erase(peer_id)
+	if not _membership.has(peer_id):
+		return
+	var code := _membership[peer_id]
+	_membership.erase(peer_id)
+	var world := _worlds[code]
+	world.players.erase(peer_id)
+	for member: int in _connected_members(world):
+		relay.receive_leave.rpc_id(member, peer_id)
+	if world.players.is_empty():
+		world.expires = _expires_at()
+		_save(code, world)
+		world.scene.queue_free()
+		world.erase("scene")
+
+
+func _replace_previous_connection(world: Dictionary, ticket: String) -> void:
+	for peer_id: int in world.players.keys():
+		if _tickets.get(peer_id) == ticket:
+			multiplayer.multiplayer_peer.disconnect_peer(peer_id, true)
+			_disconnect_player(peer_id)
+			return
+
+
+func _connected_members(world: Dictionary) -> Array[int]:
+	var members: Array[int] = []
+	var transport := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	for member: int in world.players:
+		var socket := transport.get_peer(member)
+		if socket != null and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			members.append(member)
+	return members
+
+
+func _new_code() -> String:
+	var alphabet: String = relay.CODE_ALPHABET
+	var threshold := 256 - 256 % alphabet.length()
+	while true:
+		var code := ""
+		while code.length() < 6:
+			for value in _crypto.generate_random_bytes(8):
+				if value < threshold:
+					code += alphabet.substr(value % alphabet.length(), 1)
+					if code.length() == 6:
+						break
+		if not _worlds.has(code):
+			return code
+	return ""
+
+
+func _join_throttled(peer_id: int) -> bool:
+	var cutoff := Time.get_ticks_msec() - FAILURE_WINDOW
+	while not _global_failures.is_empty() and _global_failures.front() <= cutoff:
+		_global_failures.pop_front()
+	var failures: Array = _failed_joins.get(peer_id, [])
+	while not failures.is_empty() and failures.front() <= cutoff:
+		failures.pop_front()
+	return failures.size() >= FAILED_ATTEMPTS or _global_failures.size() >= GLOBAL_FAILED_ATTEMPTS
+
+
+func _record_failure(peer_id: int) -> void:
+	var failures: Array = _failed_joins.get_or_add(peer_id, [])
+	var now := Time.get_ticks_msec()
+	failures.append(now)
+	_global_failures.append(now)
+
+
+func _expires_at() -> int:
+	return int(Time.get_unix_time_from_system()) + RETENTION_SECONDS
+
+
+func _maintain_worlds() -> void:
+	for code: String in _worlds.keys():
+		var world := _worlds[code]
+		if world.players.is_empty():
+			_expire_if_idle(code)
+		else:
+			# Preserve the inactivity window after a server crash with active players.
+			world.expires = _expires_at()
+			_save(code, world)
+
+
+func _expire_if_idle(code: String) -> void:
+	if not _worlds.has(code):
+		return
+	var world := _worlds[code]
+	if not world.players.is_empty() or world.expires > int(Time.get_unix_time_from_system()):
+		return
+	var path := save_directory.path_join(code + ".world")
+	if DirAccess.remove_absolute(path) != OK and FileAccess.file_exists(path):
+		push_error("Could not remove expired world: %s" % path)
+		# Keep the world unavailable and retry cleanup on the next maintenance pass.
+		_invites.erase(world.invite)
+		return
+	_invites.erase(world.invite)
+	_worlds.erase(code)
+
+
+func _save_data(world: Dictionary) -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"invite": world.invite,
+		"expires": world.expires,
+		"buildings": world.buildings,
+		"resources": world.resources,
+		"receipts": world.receipts,
+	}
+
+
+func _save(code: String, world: Dictionary) -> bool:
+	var path := save_directory.path_join(code + ".world")
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file != null:
+		file.store_var(_save_data(world))
+		file.flush()
+		var error := file.get_error()
+		file.close()
+		if error == OK and DirAccess.rename_absolute(temporary, path) == OK:
+			return true
+	push_error("Could not save world: %s" % path)
+	return false

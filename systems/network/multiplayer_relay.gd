@@ -1,74 +1,176 @@
 extends Node
 
-## Connects the game to the Battle Builders multiplayer relay (BB-032).
-##
-## The relay is a small always-on Compute Engine VM acting as the server
-## peer in Godot's high-level multiplayer model; every player's Web export
-## connects to it as a WebSocketMultiplayerPeer client. See
-## scenes/server/relay_server.gd for the server side that runs on the VM.
-
-signal connected
-signal connection_failed
+signal joined(world: Dictionary)
+signal refused(message: String)
+signal invite_checked(available: bool)
 signal disconnected
-signal player_joined(id: int)
+signal player_joined(id: int, state: Array)
 signal player_left(id: int)
+signal player_moved(id: int, state: Array)
+signal world_changed(change: Dictionary)
+signal action_finished(result: Dictionary)
 
-## Hostname for the "bb-relay" VM in the battle-builders-3669 GCP project
-## (us-central1-a), connected to over TLS. An nginx reverse proxy on the VM
-## terminates wss:// and forwards to the plain WebSocketMultiplayerPeer
-## server on localhost:9000 (see scenes/server/relay_server.gd) — browsers
-## loading the game over https:// cannot open a plain ws:// connection
-## (mixed content), so the relay must be reached as wss://.
-const RELAY_URL: String = "wss://relay.battlebuilders.nl"
+const RELAY_URL := "wss://relay.battlebuilders.nl"
+const CODE_ALPHABET := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+const CONNECT_TIMEOUT := 8.0
+
+# Only the headless relay installs a host. The same RPC node is available
+# before the lobby or any game scene is loaded, on both ends.
+var host: Node
+var _pending_join: Array = []
+var _attempt := 0
+var _browser_ticket := Crypto.new().generate_random_bytes(16).hex_encode()
 
 
 func _ready() -> void:
-	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(_on_connection_failed)
-	multiplayer.server_disconnected.connect(_on_server_disconnected)
-	multiplayer.peer_connected.connect(_on_peer_connected)
-	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-
-	# Only connect automatically in the real Web build players use, or when
-	# explicitly asked for (e.g. `godot --path . -- --connect-relay`) while
-	# testing multiplayer locally. Smoke tests load the game scene too, and
-	# must stay offline and deterministic.
-	if OS.has_feature("web") or "--connect-relay" in OS.get_cmdline_user_args():
-		connect_to_relay()
+	multiplayer.connected_to_server.connect(_send_join)
+	multiplayer.connection_failed.connect(_connection_failed)
+	multiplayer.server_disconnected.connect(_server_disconnected)
 
 
-func connect_to_relay() -> void:
-	var peer: WebSocketMultiplayerPeer = WebSocketMultiplayerPeer.new()
-	var err: Error = peer.create_client(RELAY_URL)
-	if err != OK:
-		print("Could not start relay connection: ", err)
-		connection_failed.emit()
+func open_game(kind: String, invitation: String = "") -> void:
+	var current := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if current != null and current.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_pending_join = [kind, invitation]
+		_send_join()
+		_watch_join()
+		return
+	close_connection()
+	_pending_join = [kind, invitation]
+	var peer := WebSocketMultiplayerPeer.new()
+	peer.inbound_buffer_size = 4 * 1024 * 1024
+	if peer.create_client(_relay_url()) != OK:
+		_connection_failed()
 		return
 	multiplayer.multiplayer_peer = peer
+	_watch_join()
 
 
-func _on_connected() -> void:
-	print("Connected to relay as peer ", multiplayer.get_unique_id())
-	connected.emit()
+func _watch_join() -> void:
+	_attempt += 1
+	var attempt := _attempt
+	get_tree().create_timer(CONNECT_TIMEOUT).timeout.connect(func() -> void:
+		if attempt == _attempt and not _pending_join.is_empty():
+			_connection_failed()
+	)
 
 
-func _on_connection_failed() -> void:
-	print("Failed to connect to relay")
-	multiplayer.multiplayer_peer = null
-	connection_failed.emit()
+func close_connection() -> void:
+	_attempt += 1
+	_pending_join.clear()
+	var peer := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if peer != null:
+		peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
-func _on_server_disconnected() -> void:
-	print("Disconnected from relay")
-	multiplayer.multiplayer_peer = null
-	disconnected.emit()
+func _relay_url() -> String:
+	var window: JavaScriptObject
+	if OS.has_feature("web"):
+		window = JavaScriptBridge.get_interface("window")
+		# Allow a local web export to test against the local relay.
+		if str(window.location.hostname) in ["localhost", "127.0.0.1"]:
+			return "ws://%s:9000" % str(window.location.hostname)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--relay-url="):
+			return arg.trim_prefix("--relay-url=")
+	return RELAY_URL
 
 
-func _on_peer_connected(id: int) -> void:
-	print("Player joined: peer ", id)
-	player_joined.emit(id)
+func _send_join() -> void:
+	if not _pending_join.is_empty():
+		admit.rpc_id(1, _pending_join[0], _pending_join[1], _browser_ticket)
 
 
-func _on_peer_disconnected(id: int) -> void:
-	print("Player left: peer ", id)
+func _connection_failed() -> void:
+	close_connection()
+	refused.emit("Verbinding met de server mislukt. Probeer opnieuw.")
+
+
+func _server_disconnected() -> void:
+	var joining := not _pending_join.is_empty()
+	close_connection()
+	if joining:
+		refused.emit("Verbinding met de server verbroken. Probeer opnieuw.")
+	else:
+		disconnected.emit()
+
+
+static func normalize_code(value: String) -> String:
+	return value.strip_edges().to_upper().replace("-", "")
+
+
+static func valid_code(code: String) -> bool:
+	if code.length() != 6:
+		return false
+	for character in code:
+		if not character in CODE_ALPHABET:
+			return false
+	return true
+
+
+static func format_code(code: String) -> String:
+	return "%s-%s" % [code.left(3), code.right(3)]
+
+
+@rpc("any_peer", "reliable")
+func admit(kind: String, invitation: String, ticket: String = "") -> void:
+	if host != null:
+		host.admit(multiplayer.get_remote_sender_id(), kind, invitation, ticket)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func submit_motion(position: Vector2, velocity: Vector2, facing: Vector2) -> void:
+	if host != null:
+		host.move_player(multiplayer.get_remote_sender_id(), position, velocity, facing)
+
+
+@rpc("any_peer", "reliable")
+func submit_action(kind: String, cell: Vector2i, key: String, receipt_id: String) -> void:
+	if host != null:
+		host.apply_action(multiplayer.get_remote_sender_id(), kind, cell, key, receipt_id)
+
+
+@rpc("authority", "reliable")
+func receive_world(world: Dictionary) -> void:
+	_pending_join.clear()
+	joined.emit(world)
+
+
+@rpc("authority", "reliable")
+func receive_availability(available: bool) -> void:
+	if not _pending_join.is_empty() and _pending_join[0] == "check":
+		_pending_join.clear()
+		invite_checked.emit(available)
+
+
+@rpc("authority", "reliable")
+func receive_refusal(message: String) -> void:
+	# Keep the connected peer for retries so the relay can throttle attempts.
+	_pending_join.clear()
+	refused.emit(message)
+
+
+@rpc("authority", "reliable")
+func receive_join(id: int, state: Array) -> void:
+	player_joined.emit(id, state)
+
+
+@rpc("authority", "reliable")
+func receive_leave(id: int) -> void:
 	player_left.emit(id)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func receive_motion(id: int, state: Array) -> void:
+	player_moved.emit(id, state)
+
+
+@rpc("authority", "reliable")
+func receive_change(change: Dictionary) -> void:
+	world_changed.emit(change)
+
+
+@rpc("authority", "reliable")
+func receive_action(result: Dictionary) -> void:
+	action_finished.emit(result)

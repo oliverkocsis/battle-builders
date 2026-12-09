@@ -40,7 +40,7 @@ Released so far:
 - An inventory with stacking and a resource HUD.
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
-- Playing together: the game joins a shared session automatically; every connected player sees everyone else appear and move around in real time, and building/removing walls and floors and collecting from trees and rocks are shared too.
+- Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
 - Deployment to a public, live GitHub Pages URL.
 
 Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0000-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
@@ -98,8 +98,10 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 
 ### Multiplayer
 
-- The game joins a shared session automatically; there is no menu, code or invite step to play together.
-- Every connected player sees every other connected player's character appear and move around in real time.
+- The opening menu lets players start a fresh world or join an existing one. To play alone, start a world and keep its invitation to yourself.
+- Friends join using a six-character code displayed as two groups of three (for example `K7M-4TX`) or a copied invite link. The join screen accepts a full pasted code with or without the hyphen. A valid invitation grants access to an open slot, up to four players per world.
+- Players see the other characters in their own world move in real time. Each world has its own buildings and resources, and play can continue when the person who started the world leaves.
+- A browser that remembers an available game offers **Continue last game**. The invite works on another device. Shared world changes survive a server restart, and a world expires 30 days after the last player disconnects.
 - Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
 - Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
 - Session permissions, shared combat and the rest of co-op play are still to come — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).

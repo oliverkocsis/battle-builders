@@ -1,121 +1,162 @@
 extends Node2D
 
-## The main game scene.
-##
-## Spawns a player avatar under Players for the local client and for every
-## other peer connected to the shared multiplayer session (BB-032/BB-033),
-## keyed by peer id so every client agrees on which avatar is whose. Solo
-## play works the same way: with no multiplayer peer connected, Godot treats
-## the game as a single peer with id 1, so exactly one avatar is spawned,
-## same as before player synchronization existed.
-
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const MOTION_INTERVAL := 0.05
 
 @onready var players: Node2D = $Players
+@onready var village: Node2D = $VillageMap
 @onready var spawn_point: Marker2D = $VillageMap/PlayerSpawn
 @onready var construction: ConstructionController = $ConstructionController
 @onready var resource_hud: ResourceHUD = $ResourceHUD
-@onready var resource_arbiter: ResourceArbiter = $ResourceArbiter
 
-## This client's own avatar, once spawned. Null until then.
-var local_player: Player = null
-
-## Retried for a few seconds right after joining — see _retry_terrain_catch_up().
-var _terrain_catch_up_attempts_left: int = 0
+var local_player: Player
+var room_snapshot: Dictionary = {}
+var room_inventory: Inventory
+var interrupted_action: Dictionary = {}
+var _collectables: Dictionary[String, Collectable] = {}
+var _pending_action: Dictionary = {}
+var _motion_elapsed := 0.0
+var _crypto := Crypto.new()
 
 
 func _ready() -> void:
-	MultiplayerRelay.player_joined.connect(_spawn_player)
-	MultiplayerRelay.player_left.connect(_remove_player)
-
-	if _is_offline():
-		# No relay connection was even attempted (solo play, or any headless
-		# test). Our peer id (1) is final already, so spawn straight away.
-		_spawn_self_and_known_peers()
-	else:
-		# A connection attempt is in progress. multiplayer.get_unique_id()
-		# only becomes our real assigned id once it succeeds, so wait for
-		# that — spawning early would use a stale placeholder id that never
-		# gets corrected. If the relay turns out to be unreachable, spawn
-		# locally anyway so the game stays playable solo.
-		MultiplayerRelay.connected.connect(_spawn_self_and_known_peers)
-		MultiplayerRelay.connection_failed.connect(_spawn_self_and_known_peers)
-
-
-## True when no relay connection was ever attempted. With nothing assigned,
-## multiplayer.multiplayer_peer is never actually null — Godot substitutes a
-## stub "OfflineMultiplayerPeer" that reports itself as already connected —
-## so checking its class is the real way to tell solo play apart from an
-## in-progress or completed relay connection.
-func _is_offline() -> bool:
-	return multiplayer.multiplayer_peer.get_class() == "OfflineMultiplayerPeer"
-
-
-func _spawn_self_and_known_peers() -> void:
-	_spawn_player(multiplayer.get_unique_id())
-	for id in multiplayer.get_peers():
-		_spawn_player(id)
-
-	for collectable in get_tree().get_nodes_in_group("collectables"):
-		collectable.arbiter = resource_arbiter
-
-	# A fresh connection's own view of multiplayer.get_peers() can briefly
-	# lag behind reality over a real network — unlike the instant local
-	# connections every automated test uses, confirmed live on
-	# battlebuilders.nl (see docs/changelog for BB-034/BB-035/BB-041): a
-	# client's very first terrain-snapshot request can arrive before the
-	# peer it asks has built anything yet, or before this client even
-	# recognizes anyone else to ask at all, and a request that lands too
-	# early gets a validly-empty-at-that-moment answer with no second
-	# chance. request_snapshot_if_needed() is safe to repeat (whatever
-	# comes back just gets re-applied), so retry it a few times.
-	_terrain_catch_up_attempts_left = 5
-	_retry_terrain_catch_up()
-
-	if _is_offline():
-		resource_arbiter.establish_if_needed()
-	else:
-		# The decision-maker election cannot retry its way out of the same
-		# race the way the terrain snapshot above can: once establish_if_needed()
-		# concludes "nobody else is here yet" and elects this client itself,
-		# has_decision_maker() being true makes every later call a no-op —
-		# there is no going back to re-elect. Giving peer discovery a moment
-		# before the one attempt that matters closes that window in
-		# practice; solo play (checked above) has no such race to wait out,
-		# so it still elects itself immediately.
-		get_tree().create_timer(1.5).timeout.connect(resource_arbiter.establish_if_needed)
-
-
-func _retry_terrain_catch_up() -> void:
-	construction.terrain_sync.request_snapshot_if_needed()
-	_terrain_catch_up_attempts_left -= 1
-	if _terrain_catch_up_attempts_left > 0:
-		get_tree().create_timer(1.0).timeout.connect(_retry_terrain_catch_up)
-
-
-## Creates the avatar for one peer — ourselves or someone else — and gives
-## it authority over its own movement. Every client runs this for every peer
-## id it learns about (itself included), so no spawn message needs to cross
-## the network: the id alone is enough for everyone to agree on the result.
-func _spawn_player(id: int) -> void:
-	if players.has_node(str(id)):
+	if room_snapshot.is_empty():
+		_spawn_player(multiplayer.get_unique_id())
+		set_physics_process(false)
 		return
 
-	var player: Player = PLAYER_SCENE.instantiate()
+	construction.session_game = self
+	for node in get_tree().get_nodes_in_group("collectables"):
+		if village.is_ancestor_of(node):
+			_collectables[str(village.get_path_to(node))] = node
+	for cell: Vector2i in room_snapshot.buildings:
+		_apply_change({"kind": "build", "key": room_snapshot.buildings[cell], "cell": cell})
+	for key: String in room_snapshot.resources:
+		_apply_change({"kind": "collect", "key": key, "remaining": room_snapshot.resources[key]})
+	for id: int in room_snapshot.players:
+		_spawn_at_state(id, room_snapshot.players[id])
+
+	MultiplayerRelay.player_joined.connect(_spawn_at_state)
+	MultiplayerRelay.player_left.connect(_remove_player)
+	MultiplayerRelay.player_moved.connect(_update_remote_motion)
+	MultiplayerRelay.world_changed.connect(_apply_change)
+	MultiplayerRelay.action_finished.connect(_finish_action)
+	if not interrupted_action.is_empty():
+		_pending_action = interrupted_action
+		var receipt: Dictionary = room_snapshot.receipt
+		if receipt.get("id") == _pending_action.id:
+			_finish_action(receipt)
+		else:
+			_pending_action = {}
+			construction.action_refused.emit("De laatste actie is niet voltooid.")
+
+
+func _physics_process(delta: float) -> void:
+	_motion_elapsed += delta
+	if _motion_elapsed < MOTION_INTERVAL or not is_instance_valid(local_player):
+		return
+	_motion_elapsed = 0.0
+	MultiplayerRelay.submit_motion.rpc_id(1, local_player.global_position, local_player.velocity, local_player.facing)
+
+
+func _spawn_player(id: int) -> Player:
+	var existing := players.get_node_or_null(str(id)) as Player
+	if existing != null:
+		return existing
+	var player := PLAYER_SCENE.instantiate() as Player
 	player.name = str(id)
 	player.set_multiplayer_authority(id)
-	player.global_position = spawn_point.global_position
-	players.add_child(player)
-
+	player.position = players.to_local(spawn_point.global_position)
 	if id == multiplayer.get_unique_id():
 		local_player = player
+		if room_inventory != null:
+			player.inventory = room_inventory
 		player.construction = construction
 		construction.player = player
+	players.add_child(player)
+	if player == local_player:
 		resource_hud.set_player(player)
+	return player
+
+
+func _spawn_at_state(id: int, state: Array) -> void:
+	_spawn_player(id)
+	_update_remote_motion(id, state)
+
+
+func _update_remote_motion(id: int, state: Array) -> void:
+	var player := players.get_node_or_null(str(id)) as Player
+	if player != null:
+		player.global_position = state[0]
+		player.velocity = state[1]
+		player.facing = state[2]
 
 
 func _remove_player(id: int) -> void:
-	var player: Node = players.get_node_or_null(str(id))
-	if player:
+	var player := players.get_node_or_null(str(id))
+	if player != null:
+		players.remove_child(player)
 		player.queue_free()
-	resource_arbiter.reelect_if_current_disconnected(id)
+
+
+func request_construction(kind: String, building: BuildingDefinition, cell: Vector2i) -> bool:
+	var amount := -building.cost_amount if kind == "build" else building.cost_amount
+	return _request_action(kind, cell, building.id, building.cost_material, amount)
+
+
+func request_collection(target: Collectable) -> void:
+	if not local_player.inventory.can_fit(target.resource_type, mini(target.quantity, target.amount_per_collect)):
+		local_player.inventory_full.emit(target.resource_type)
+		return
+	_request_action("collect", Vector2i.ZERO, str(village.get_path_to(target)), target.resource_type, 0)
+
+
+func _request_action(kind: String, cell: Vector2i, key: String, material: ResourceType, amount: int) -> bool:
+	if not _pending_action.is_empty():
+		return false
+	var receipt_id := _crypto.generate_random_bytes(16).hex_encode()
+	_pending_action = {"kind": kind, "material": material, "amount": amount, "id": receipt_id}
+	MultiplayerRelay.submit_action.rpc_id(1, kind, cell, key, receipt_id)
+	return true
+
+
+func _finish_action(result: Dictionary) -> void:
+	if _pending_action.is_empty() or _pending_action.id != result.get("id"):
+		return
+	var action := _pending_action
+	_pending_action = {}
+	if not result.ok:
+		construction.action_refused.emit("Dit kon niet. Probeer opnieuw.")
+		return
+	var material: ResourceType = action.material
+	var amount: int = action.amount
+	if action.kind == "collect":
+		local_player.inventory.add_items(material, result.amount)
+		local_player.collected.emit(material, result.amount)
+	elif amount < 0:
+		local_player.inventory.consume(material, -amount)
+	else:
+		local_player.inventory.add_items(material, amount)
+
+
+func take_pending_action() -> Dictionary:
+	var action := _pending_action
+	_pending_action = {}
+	return action
+
+
+func _apply_change(change: Dictionary) -> void:
+	match change.kind:
+		"build":
+			var building := construction.find_building_by_id(change.key)
+			if building != null:
+				construction.apply_build(building, change.cell)
+		"dismantle":
+			if construction.player_built.has(change.cell):
+				construction.apply_dismantle(change.cell)
+		"collect":
+			var target := _collectables.get(change.key) as Collectable
+			if target != null:
+				target.apply_quantity(change.remaining)
+				if change.remaining <= 0:
+					_collectables.erase(change.key)

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Deploys the current git-tracked project to the bb-relay VM and
-# (re)starts the multiplayer relay (BB-032) as a systemd service.
+# (re)starts the multiplayer relay as a systemd service.
 #
 # Usage: deploy/deploy_relay.sh
 #
@@ -50,6 +50,7 @@ fi
 sudo mkdir -p /opt/battle-builders
 sudo tar -xzf /tmp/bb-relay-deploy.tar.gz -C /opt/battle-builders
 sudo chown -R bb-relay:bb-relay /opt/battle-builders
+sudo -u bb-relay env HOME=/opt/battle-builders /usr/local/bin/godot --headless --path /opt/battle-builders --import
 
 sudo cp /opt/battle-builders/deploy/bb-relay.service /etc/systemd/system/bb-relay.service
 sudo systemctl daemon-reload

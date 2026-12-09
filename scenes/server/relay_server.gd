@@ -1,35 +1,42 @@
 extends SceneTree
 
-## Headless multiplayer relay for BB-032 (session management).
-##
-## This is the "server" peer in Godot's high-level multiplayer model.
-## Players' Web exports connect to it as WebSocketMultiplayerPeer clients;
-## Godot's MultiplayerAPI then takes care of routing RPCs between them.
-## There is no game logic here yet — that lands with BB-033 onward.
-##
-## Run it with:
-##   godot --headless --path . --script scenes/server/relay_server.gd
-
-const PORT: int = 9000
+const SESSIONS := preload("res://scenes/server/game_sessions.gd")
 
 
 func _initialize() -> void:
-	var peer: WebSocketMultiplayerPeer = WebSocketMultiplayerPeer.new()
-	var err: Error = peer.create_server(PORT)
-	if err != OK:
-		print("Relay failed to start on port ", PORT, ": ", err)
+	call_deferred("_start")
+
+
+func _start() -> void:
+	var relay := root.get_node("MultiplayerRelay")
+	var sessions := SESSIONS.new()
+	sessions.relay = relay
+	var port := 9000
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--port="):
+			port = arg.trim_prefix("--port=").to_int()
+		elif arg.begins_with("--world-directory="):
+			sessions.save_directory = arg.trim_prefix("--world-directory=")
+	root.add_child(sessions)
+	var error := sessions.start()
+	if error != OK:
+		printerr("Could not load saved worlds: ", error)
 		quit(1)
 		return
 
-	get_multiplayer().multiplayer_peer = peer
-	get_multiplayer().peer_connected.connect(_on_peer_connected)
-	get_multiplayer().peer_disconnected.connect(_on_peer_disconnected)
-	print("Battle Builders relay listening on port ", PORT)
-
-
-func _on_peer_connected(id: int) -> void:
-	print("Player joined: peer ", id)
-
-
-func _on_peer_disconnected(id: int) -> void:
-	print("Player left: peer ", id)
+	var peer := WebSocketMultiplayerPeer.new()
+	peer.outbound_buffer_size = 4 * 1024 * 1024
+	error = peer.create_server(port, "127.0.0.1")
+	if error != OK:
+		printerr("Relay failed to start on port ", port, ": ", error)
+		quit(1)
+		return
+	relay.host = sessions
+	var api := get_multiplayer() as SceneMultiplayer
+	# All traffic goes through the host, which fans out only to room members.
+	api.server_relay = false
+	api.peer_connected.connect(func(id: int) -> void:
+		peer.get_peer(id).heartbeat_interval = 15.0
+	)
+	api.multiplayer_peer = peer
+	print("Battle Builders relay listening on port ", port)

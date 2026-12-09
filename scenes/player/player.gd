@@ -81,8 +81,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# Every connected client sees every avatar, but only the one matching
 	# its own peer id reads input and moves itself — everyone else's
-	# position/facing arrives already replicated (see the
-	# MultiplayerSynchronizer in player.tscn) and is just animated here.
+	# position and facing arrive through the room relay, and are animated here.
 	if is_multiplayer_authority():
 		_move(delta)
 		_update_interaction_target()
@@ -113,9 +112,7 @@ func _move(delta: float) -> void:
 
 ## Pak: takes down a block you built if one is right in front, otherwise
 ## collects from whatever tree or rock is highlighted. Collecting is shared
-## (BB-035): whether anything is actually left is decided over the network,
-## so the result arrives through interaction_target's collected or
-## collect_blocked signal rather than straight away.
+## online, where the relay decides whether anything is left.
 func interact() -> void:
 	if construction and construction.take_down_in_front():
 		return
@@ -126,6 +123,9 @@ func interact() -> void:
 		return
 
 	var target := interaction_target
+	if construction and construction.session_game != null:
+		construction.session_game.request_collection(target)
+		return
 	target.collected.connect(_on_target_collected.bind(target), CONNECT_ONE_SHOT)
 	target.collect_blocked.connect(_on_target_collect_blocked.bind(target), CONNECT_ONE_SHOT)
 	target.request_collect()

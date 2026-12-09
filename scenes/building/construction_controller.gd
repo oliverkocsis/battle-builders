@@ -42,6 +42,7 @@ enum Check {
 ## there is no single "the" player to wire up in the Inspector anymore now
 ## that avatars are spawned per connected peer (BB-033).
 var player: Player
+var session_game: Node
 
 ## The map's ground. You can only build on some kinds of ground.
 @export var ground_layer: TileMapLayer
@@ -115,7 +116,6 @@ var target_cell: Vector2i = Vector2i.ZERO
 var player_built: Dictionary[Vector2i, BuildingDefinition] = {}
 
 @onready var highlight: CellHighlight = $CellHighlight
-@onready var terrain_sync: TerrainSync = $TerrainSync
 
 
 func _ready() -> void:
@@ -284,25 +284,22 @@ func take_down_in_front() -> bool:
 	return true
 
 
-## Builds something on a tile if every rule allows it. Nothing is paid and
-## nothing changes when a rule says no. The tile itself only changes once
-## terrain_sync echoes the build back (see apply_build) — that way the
-## player who built it and everyone else watching it appear always go
-## through the exact same code path.
+## Validate locally for immediate feedback. An online world waits for the relay
+## to commit the change before applying it or charging the backpack.
 func try_build(building: BuildingDefinition, cell: Vector2i) -> bool:
 	var result := check_build(building, cell)
 	if result != Check.OK:
 		action_refused.emit(describe(result, building))
 		return false
 
+	if session_game != null:
+		return session_game.request_construction("build", building, cell)
 	player.inventory.consume(building.cost_material, building.cost_amount)
-	terrain_sync.broadcast_build.rpc(building.id, cell)
+	apply_build(building, cell)
 	return true
 
 
-## Takes down something the player built and gives the materials back.
-## As with try_build, the tile itself only changes once terrain_sync echoes
-## the dismantle back (see apply_dismantle).
+## Takes down a construction and refunds its materials on success.
 func try_dismantle(cell: Vector2i) -> bool:
 	var result := check_dismantle(cell)
 	if result != Check.OK:
@@ -310,16 +307,14 @@ func try_dismantle(cell: Vector2i) -> bool:
 		return false
 
 	var building: BuildingDefinition = player_built[cell]
+	if session_game != null:
+		return session_game.request_construction("dismantle", building, cell)
 	player.inventory.add_items(building.cost_material, building.cost_amount)
-	terrain_sync.broadcast_dismantle.rpc(cell)
+	apply_dismantle(cell)
 	return true
 
 
-## Puts a building down on a tile, the same way on every connected client:
-## reached through try_build's broadcast for the player paying for it, and
-## through a late-joining client catching up on terrain built before it
-## joined (see TerrainSync.receive_terrain_snapshot). Never touches a
-## backpack — only try_build does that, and only the acting player's own.
+## Applies a placement from local play, an online change, or a world snapshot.
 func apply_build(building: BuildingDefinition, cell: Vector2i) -> void:
 	construction_layer.set_cell(cell, 0, building.tile_atlas_coords)
 	player_built[cell] = building
@@ -328,7 +323,7 @@ func apply_build(building: BuildingDefinition, cell: Vector2i) -> void:
 	construction_changed.emit(cell)
 
 
-## Mirror of apply_build, for taking something down.
+## Removes a construction and restores the underlying ground.
 func apply_dismantle(cell: Vector2i) -> void:
 	var building: BuildingDefinition = player_built[cell]
 	construction_layer.erase_cell(cell)
@@ -383,7 +378,7 @@ func is_in_reach(cell: Vector2i) -> bool:
 func is_protected(cell: Vector2i) -> bool:
 	var middle := cell_to_world(cell)
 	for zone in get_tree().get_nodes_in_group("protected_zones"):
-		if zone is ProtectedZone and zone.contains_point(middle):
+		if zone is ProtectedZone and zone.get_viewport() == get_viewport() and zone.contains_point(middle):
 			return true
 	return false
 

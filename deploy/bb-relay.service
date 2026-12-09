@@ -1,12 +1,13 @@
 [Unit]
-Description=Battle Builders multiplayer relay (BB-032)
+Description=Battle Builders multiplayer relay
 After=network.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/battle-builders
 Environment=HOME=/opt/battle-builders
-ExecStart=/usr/local/bin/godot --headless --path /opt/battle-builders --script scenes/server/relay_server.gd
+StateDirectory=bb-relay
+ExecStart=/usr/local/bin/godot --headless --path /opt/battle-builders --script scenes/server/relay_server.gd -- --world-directory=/var/lib/bb-relay/worlds
 Restart=always
 RestartSec=5
 User=bb-relay
