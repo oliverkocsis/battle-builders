@@ -14,7 +14,7 @@
 
 ### Product Manager
 
-- Own PRODUCT.md, related product documentation, and BACKLOG.md.
+- Own PRODUCT.md, related product documentation, and the backlog.
 - Define and refine product purpose, scope, features, business rules, and requirements with the user.
 - Refine backlog items until their requirements are clear, implementable, and verifiable. Identify material dependencies and resolve product ambiguities.
 - Once development starts, leave the original backlog item unchanged. Record subsequent product requirements, user feedback, and approved scope changes in the active change request.
@@ -41,16 +41,16 @@
 
 1. The user adds and prioritizes a backlog item. The Product Manager refines its context and requirements with the user.
 2. The user approves the scope and instructs the Software Engineer to proceed.
-3. The Software Engineer creates a change request file in docs/changelog/unreleased/ using the change request template. Copy the refined backlog item verbatim, including relevant epic context. Keep the original backlog item and its snapshot unchanged during development.
+3. The Software Engineer creates a change request file in docs/changelog/unreleased/ using the [change request template](#change-request-template). Copy the refined backlog item verbatim, including any context needed to understand it. Keep the original backlog item and its snapshot unchanged during development.
 4. The Software Engineer plans, implements, and tests the change. Both roles record relevant refinements, approved additional requests, and decisions in the active change request. Keep related iterations together; create a separate backlog item for unrelated work.
 5. The latest explicitly approved requirement takes precedence over conflicting earlier requirements. Preserve the original request and the rationale for material changes.
 6. Follow the completion and release procedure.
 
 ## Completion and Release
 
-1. The Software Engineer verifies the agreed requirements, runs applicable checks, records results in the active change request, and presents the implementation to the user.
-2. The user explicitly accepts the implementation and marks the version as done. If changes are requested, continue development and validation until accepted.
-3. The Software Engineer requests explicit release authorization for the accepted version. Acceptance alone does not authorize release.
+1. The Software Engineer verifies the agreed requirements, runs applicable checks, and records the results in the active change request. In the message presenting the results, explicitly ask the user to accept the implementation.
+2. Wait for the user to explicitly accept the implementation and mark the version as done. If the user requests changes, continue development, verify the updated implementation, and ask for acceptance again.
+3. After the user accepts, ask separately for explicit authorization to release that version. Wait for authorization before starting release preparation.
 4. After authorization, the Product Manager updates PRODUCT.md and related product documentation based on the original request, approved updates, and verified behavior.
 5. The Software Engineer updates DEVELOPMENT.md, related technical documentation, README.md, AGENTS.md, and other affected resources as necessary. Obtain explicit user approval for changes to agent operating rules.
 6. The Software Engineer verifies the implementation and synchronized documentation, resolves discrepancies, and commits the release candidate with its code, tests, documentation, and active change request records. If material changes to accepted behavior are needed, obtain renewed user acceptance and release authorization.
@@ -65,3 +65,32 @@ The context and required behavior are clear enough to implement and verify. Mate
 ## Definition of Done
 
 The agreed requirements are implemented and verified, applicable checks pass, and the user explicitly accepts the implementation. A change request is closed only after release authorization, documentation synchronization, successful release, and archiving.
+
+## Change Request Template
+
+Under Original Request, add only the additional context needed to understand the request. Paste the backlog item verbatim in a fenced `md` block. Use a longer fence if the item itself contains fenced code. Keep the rest of the record concise and focus on significant updates, decisions, and validation results. Always include Original Request and Release. Include other sections as needed.
+
+```md
+# Change request title
+
+## Original Request
+
+<!-- Add relevant context, then paste the original backlog item verbatim in a fenced Markdown block. -->
+
+## Implementation Plan
+<!-- Intended technical approach and affected components. Update as needed. -->
+
+## Development Updates
+<!-- Additional requests, approved refinements, feedback, and material changes. Append significant updates as they occur. -->
+
+## Technical Decisions
+<!-- Significant design and technical decisions, their rationale, and relevant tradeoffs. -->
+
+## Validation
+<!-- Checks performed, results, and any unresolved limitations. -->
+
+## Release
+<!-- Complete only after a confirmed successful release. -->
+- Date:
+- Version or release reference:
+```

@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Digging, combat, the Slime King and saving are next. See the [Backlog](docs/BACKLOG.md) for what's left.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build wooden walls, stone walls and wooden floors and take them down again. Combat, the Slime King and saving are next. See the [Backlog](docs/backlog/) for what's left.
 
 ---
 
@@ -57,11 +57,12 @@ game's text is in Dutch.
 | [Agent instructions](AGENTS.md) | Roles, workflow and definition of done for AI-assisted development. |
 | [Product specification](docs/PRODUCT.md) | The authoritative V0.1 product spec: problem, scope, features, business rules. |
 | [Development documentation](docs/DEVELOPMENT.md) | Technology stack, architecture, components, testing, deployment. |
-| [Backlog](docs/BACKLOG.md) | What's left for V0.1, and the long-term phases (base, campaign, vehicles, multiplayer) beyond it. |
+| [Backlog](docs/backlog/) | Planned work in priority order, starting with V0.1. |
+| [Product vision](docs/PRODUCT-VISION.md) | The designers’ original pitch and long-term plans. |
 | [Changelog](docs/changelog/) | Change request records, active and released. |
 | [Asset Register](docs/ASSET-REGISTER.md) | Source, creator and license of every imported asset. |
 
-If you are implementing something, read **PRODUCT.md** and the active change requests in `docs/changelog/unreleased/`. BACKLOG.md describes the complete long-term game — multiplayer, vehicles, machines, multiple regions — almost none of which is released yet.
+If you are implementing something, read the [product specification](docs/PRODUCT.md) and the [active change requests](docs/changelog/unreleased/).
 
 ---
 
