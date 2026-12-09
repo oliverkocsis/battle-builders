@@ -41,14 +41,14 @@ Released so far:
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
 - Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
+- A pixel-art main menu and top-right in-game controls for copying an invitation and returning to the menu.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
+Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
 - Competitive multiplayer (dedicated battle arenas) — see the [competitive multiplayer backlog](backlog/0400-competitive-multiplayer.md).
-- Room or session codes for multiple concurrent games — every connected player currently shares one session.
 - Vehicles and machines.
 - Multiple adventure regions.
 - Character customization.
@@ -99,15 +99,17 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 ### Multiplayer
 
 - The opening menu lets players start a fresh world or join an existing one. To play alone, start a world and keep its invitation to yourself.
-- Friends join using a six-character code displayed as two groups of three (for example `K7M-4TX`) or a copied invite link. The join screen accepts a full pasted code with or without the hyphen. A valid invitation grants access to an open slot, up to four players per world.
+- Friends join using a six-character code displayed as two groups of three (for example `K7M-4TX`) or a copied invite link. The join form displays letters in uppercase as the player types and accepts a full pasted code with or without the hyphen. A valid invitation grants access to an open slot, up to four players per world.
 - Players see the other characters in their own world move in real time. Each world has its own buildings and resources, and play can continue when the person who started the world leaves.
-- A browser that remembers an available game offers **Continue last game**. The invite works on another device. Shared world changes survive a server restart, and a world expires 30 days after the last player disconnects.
+- A browser that remembers an available game offers **Laatste spel hervatten**. The invite works on another device. Shared world changes survive a server restart, and a world expires 30 days after the last player disconnects.
 - Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
 - Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
 - Session permissions, shared combat and the rest of co-op play are still to come — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Interface
 
+- The main menu uses the world’s pixel art and offers **Nieuw spel starten**, **Meedoen met een code**, and **Laatste spel hervatten** when a last game is available.
+- The game code and home icon sit together at the top right on desktop and tablet. Selecting the code copies the invite link in the browser or the formatted code in the native build and briefly displays the result below the controls. The home icon returns to the main menu and has the accessible name **Naar menu**.
 - A resource HUD shows collected materials (see Resources and Inventory above).
 - All in-game text is in Dutch.
 - Health, coins, a current-objective display, combat, the Slime King boss, respawn and saving are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).

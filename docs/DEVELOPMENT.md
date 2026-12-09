@@ -47,6 +47,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Building panel / key help | On-screen block list and the keyboard key-help card | `scenes/ui/` |
 | Touch controls | On-screen joystick and action buttons (Pak/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
 | Multiplayer lobby | Create, join by code or link, continue, and reconnect | `scenes/main/lobby.gd` |
+| Main menu and session HUD | Editable menu and theme, formatted code and clipboard feedback, and return to menu | `scenes/main/lobby.tscn`, `scenes/main/lobby_theme.tres`, `scenes/main/lobby.gd` |
 | Multiplayer protocol | Room admission, snapshots, roster, movement, and shared actions | `systems/network/multiplayer_relay.gd` |
 | Multiplayer server | Validates shared actions, routes updates within a room, and saves each shared world | `scenes/server/relay_server.gd`, `scenes/server/game_sessions.gd`, `scenes/server/game_world.gd` |
 | Player avatar spawning | Spawns and updates room members by peer ID | `scenes/main/game.gd` |
@@ -156,4 +157,4 @@ The game client is a static web build. The multiplayer backend is a small `e2-mi
 - **Check relay status/logs:** `gcloud compute ssh bb-relay --project=battle-builders-3669 --zone=us-central1-a --tunnel-through-iap --command="sudo systemctl status bb-relay; sudo journalctl -u bb-relay -n 50 --no-pager"`.
 - **TLS reverse proxy:** nginx + certbot in front of the relay (see the Integrations section above). Set up once via `deploy/enable_relay_nginx.sh`; re-run it (or just `sudo certbot renew` on the VM) only if the VM is recreated — certbot's own systemd timer otherwise renews the certificate automatically. Requires the `allow-relay-https` firewall rule (`tcp:80,443`, target tag `bb-relay`) and the `relay.battlebuilders.nl` DNS A record (at GoDaddy, pointed at the static IP below) to already exist.
 - **Static IP:** reserved as `bb-relay-ip` so the address `relay.battlebuilders.nl` resolves to stays valid across VM restarts; it would need updating (the DNS record, and reissuing the TLS cert) only if the VM itself were recreated.
-- Release the matching relay and Web client together. This update changes the multiplayer protocol, so old clients need to reload after the release. The service state directory survives relay redeploys.
+- Release the matching relay and Web client together when the multiplayer protocol changes. Client-only updates can be published to GitHub Pages with the existing relay. The service state directory survives relay redeploys.

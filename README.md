@@ -26,10 +26,11 @@ The game is playable in any modern browser — no installation, no account:
 
 It is designed for tablets, and also works with a keyboard on a computer.
 
-Start a new game, then share its code (for example `K7M-4TX`) or invitation
-link with your friends. Up to four players can play in a world. Choose
-**Laatste spel hervatten** to return on the same browser. Shared worlds expire
-after 30 days with nobody connected.
+Choose **Nieuw spel starten** to create a world or **Meedoen met een code** to
+join one. While playing, select the code in the top-right corner to copy your
+invite link, or select the home icon beside it to return to the menu. Up to four
+players can play in a world. Choose **Laatste spel hervatten** to return on the
+same browser. Shared worlds expire after 30 days with nobody connected.
 
 Right now you can walk around the village, the forest, the rocky area and the
 boss clearing, collect wood and stone, and build with them. No mouse needed:

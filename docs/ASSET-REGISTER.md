@@ -20,6 +20,7 @@ Update this file in the same change that imports the asset — not afterwards.
 | Placeholder resource icons | `assets/ui/icon_wood.png`, `icon_stone.png`, `icon_soil.png`, `icon_coin.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder construction tiles (wooden wall, stone wall, wooden floor, stone path) | `assets/environments/construction_tiles.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder dismantle (hammer) icon | `assets/ui/icon_dismantle.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Menu clearing backdrop and home icon | `assets/ui/menu_clearing.png`, `assets/ui/icon_menu.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Game icon | `icon.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 
 **All current artwork is placeholder art generated for this project**, so nothing yet carries a third-party license or an attribution obligation. When real artwork is imported — Kenney and the Ninja Adventure pack are the approved starting points — add it to this table in the same change, and remove the placeholder row it replaces.

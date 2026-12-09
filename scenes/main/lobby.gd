@@ -3,20 +3,25 @@ extends Node
 const GAME := preload("res://scenes/main/game.tscn")
 const LAST_GAME_KEY := "battle-builders-last-game"
 
-var _menu: CanvasLayer
-var _hud: CanvasLayer
-var _status: Label
-var _start: Button
-var _join: Button
-var _continue: Button
-var _confirmation: Button
-var _copy_button: Button
+@onready var _menu: CanvasLayer = $Menu
+@onready var _hud: CanvasLayer = $SessionHUD
+@onready var _status: Label = %Status
+@onready var _continue: Button = %Continue
+@onready var _confirmation: Button = %InviteConfirmation
+@onready var _copy_button: Button = %CopyCode
+@onready var _copy_feedback: PanelContainer = %CopyFeedback
+@onready var _copy_message: Label = %CopyMessage
+@onready var _copy_timer: Timer = %CopyTimer
+@onready var _code_form: VBoxContainer = %CodeForm
+@onready var _code_left: LineEdit = %CodeLeft
+@onready var _code_right: LineEdit = %CodeRight
+
 var _clipboard_success: JavaScriptObject
 var _clipboard_failure: JavaScriptObject
+var _copy_success: JavaScriptObject
+var _copy_failure: JavaScriptObject
+var _copy_session := 0
 var _browser_paste: JavaScriptObject
-var _code_form: VBoxContainer
-var _code_left: LineEdit
-var _code_right: LineEdit
 var _active_game: Node
 var _last_invite := ""
 var _page_invite := ""
@@ -36,7 +41,9 @@ func _ready() -> void:
 	MultiplayerRelay.invite_checked.connect(_update_continue)
 	_last_invite = _read_last_invite()
 	_page_invite = _read_page_invite()
-	_build_menu()
+	_code_left.text_changed.connect(_code_changed.bind(_code_left))
+	_code_right.text_changed.connect(_code_changed.bind(_code_right))
+	_copy_button.accessibility_description = "Kopieer uitnodigingslink" if OS.has_feature("web") else "Kopieer spelcode"
 	if OS.has_feature("web"):
 		_browser_paste = JavaScriptBridge.create_callback(_on_browser_paste)
 		JavaScriptBridge.get_interface("window").addEventListener("paste", _browser_paste, true)
@@ -46,108 +53,27 @@ func _ready() -> void:
 		MultiplayerRelay.open_game("check", _last_invite)
 
 
-func _build_menu() -> void:
-	_menu = CanvasLayer.new()
-	_menu.layer = 20
-	add_child(_menu)
-	var background := ColorRect.new()
-	background.color = Color("#192d26")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu.add_child(background)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.add_child(center)
-	var panel := PanelContainer.new()
-	var background_style := StyleBoxFlat.new()
-	background_style.bg_color = Color("#283c31")
-	background_style.border_color = Color("#51715c")
-	background_style.set_border_width_all(2)
-	background_style.set_corner_radius_all(18)
-	background_style.content_margin_left = 28
-	background_style.content_margin_right = 28
-	background_style.content_margin_top = 26
-	background_style.content_margin_bottom = 26
-	panel.add_theme_stylebox_override("panel", background_style)
-	center.add_child(panel)
-
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 350
-	box.add_theme_constant_override("separation", 13)
-	panel.add_child(box)
-	var title := Label.new()
-	title.text = "Battle Builders"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 36)
-	box.add_child(title)
-
-	_start = _add_button(box, "Nieuw spel starten", func(): _request("create"))
-	_join = _add_button(box, "Meedoen met een spel", _toggle_code_form)
-	_continue = _add_button(box, "Laatste spel hervatten", func(): _request("invite", _last_invite))
-	_continue.hide()
-	_confirmation = _add_button(box, "Meedoen via uitnodiging", func(): _request("invite", _page_invite))
-	_confirmation.hide()
-
-	_code_form = VBoxContainer.new()
-	_code_form.add_theme_constant_override("separation", 7)
-	box.add_child(_code_form)
-	var label := Label.new()
-	label.text = "Vul de spelcode in"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_code_form.add_child(label)
-	var fields := HBoxContainer.new()
-	fields.alignment = BoxContainer.ALIGNMENT_CENTER
-	fields.add_theme_constant_override("separation", 12)
-	_code_form.add_child(fields)
-	_code_left = _add_code_field(fields, "K7M", "Eerste drie tekens")
-	var separator := Label.new()
-	separator.text = "–"
-	fields.add_child(separator)
-	_code_right = _add_code_field(fields, "4TX", "Laatste drie tekens")
-	_code_left.text_changed.connect(_code_changed.bind(_code_left))
-	_code_right.text_changed.connect(_code_changed.bind(_code_right))
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	_code_form.add_child(actions)
-	_add_button(actions, "Code plakken", _paste_code).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add_button(actions, "Meedoen", _submit_code).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code_form.hide()
-
-	_status = Label.new()
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_color_override("font_color", Color("#ffe4ac"))
-	box.add_child(_status)
-	_status.hide()
+func _start_game() -> void:
+	_request("create")
 
 
-func _add_button(parent: Control, label: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = label
-	button.custom_minimum_size.y = 49
-	button.add_theme_font_size_override("font_size", 20)
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
+func _continue_game() -> void:
+	_request("invite", _last_invite)
 
 
-func _add_code_field(parent: Control, example: String, description: String) -> LineEdit:
-	var field := LineEdit.new()
-	field.placeholder_text = example
-	field.tooltip_text = description
-	field.accessibility_name = description
-	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	field.custom_minimum_size = Vector2(114, 55)
-	field.add_theme_font_size_override("font_size", 30)
-	field.text_submitted.connect(func(_value: String): _submit_code())
-	parent.add_child(field)
-	return field
+func _join_page_invite() -> void:
+	_request("invite", _page_invite)
 
 
 func _code_changed(value: String, field: LineEdit) -> void:
 	if _editing_code:
 		return
 	_editing_code = true
+	var uppercase := value.to_upper()
+	if uppercase != value:
+		var caret := value.left(field.caret_column).to_upper().length()
+		field.text = uppercase
+		field.caret_column = caret
 	var normalized := MultiplayerRelay.normalize_code(value)
 	if normalized.length() >= 6:
 		_fill_code(normalized)
@@ -282,49 +208,44 @@ func _enter_game(snapshot: Dictionary) -> void:
 	_active_game.interrupted_action = _interrupted_action
 	_interrupted_action = {}
 	add_child(_active_game)
-	_build_game_hud(snapshot.code, snapshot.invite)
+	_copy_button.text = MultiplayerRelay.format_code(snapshot.code)
+	_hud.show()
 
 
-func _build_game_hud(code: String, invite: String) -> void:
-	_hud = CanvasLayer.new()
-	_hud.layer = 18
-	add_child(_hud)
-	var inset := MarginContainer.new()
-	inset.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	inset.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	inset.add_theme_constant_override("margin_top", 10)
-	_hud.add_child(inset)
-	var controls := HBoxContainer.new()
-	controls.add_theme_constant_override("separation", 8)
-	inset.add_child(controls)
-	var formatted := MultiplayerRelay.format_code(code)
-	var caption := "Kopieer link" if OS.has_feature("web") else "Kopieer code"
-	_copy_button = _add_button(controls, "%s · %s" % [formatted, caption], func(): _copy_invite(invite))
-	_add_button(controls, "Naar menu", _leave_game)
-
-
-func _copy_invite(invite: String) -> void:
-	var code := MultiplayerRelay.format_code(_active_game.room_snapshot.code)
+func _copy_invite() -> void:
 	if not OS.has_feature("web"):
-		DisplayServer.clipboard_set(code)
-		_copy_button.text = "%s · Code gekopieerd" % code
+		var copied := false
+		if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+			DisplayServer.clipboard_set(_copy_button.text)
+			copied = DisplayServer.clipboard_get() == _copy_button.text
+		_show_copy_feedback("Code gekopieerd" if copied else "Kopiëren mislukt")
+		return
+	if _copy_success != null:
 		return
 	var clipboard: JavaScriptObject = JavaScriptBridge.get_interface("navigator").clipboard
 	if clipboard == null:
-		_copy_button.text = "%s · Delen via code" % code
+		_show_copy_feedback("Link kopiëren mislukt")
 		return
 	var window := JavaScriptBridge.get_interface("window")
-	var url := str(window.location.origin) + str(window.location.pathname) + "?game=" + invite
-	_clipboard_success = JavaScriptBridge.create_callback(_copied.bind(code, true))
-	_clipboard_failure = JavaScriptBridge.create_callback(_copied.bind(code, false))
+	var url := str(window.location.origin) + str(window.location.pathname) + "?game=" + _last_invite
+	_copy_success = JavaScriptBridge.create_callback(_copied.bind(_copy_session, true))
+	_copy_failure = JavaScriptBridge.create_callback(_copied.bind(_copy_session, false))
 	var promise: JavaScriptObject = clipboard.writeText(url)
-	promise.then(_clipboard_success, _clipboard_failure)
+	promise.then(_copy_success, _copy_failure)
 
 
-func _copied(_arguments: Array, code: String, success: bool) -> void:
-	if is_instance_valid(_copy_button):
-		var message := "Link gekopieerd" if success else "Delen via code"
-		_copy_button.text = "%s · %s" % [code, message]
+func _copied(_arguments: Array, session: int, success: bool) -> void:
+	if session != _copy_session:
+		return
+	_copy_success = null
+	_copy_failure = null
+	_show_copy_feedback("Link gekopieerd" if success else "Link kopiëren mislukt")
+
+
+func _show_copy_feedback(message: String) -> void:
+	_copy_message.text = message
+	_copy_feedback.show()
+	_copy_timer.start()
 
 
 func _leave_game() -> void:
@@ -344,10 +265,12 @@ func _close_game() -> void:
 		remove_child(_active_game)
 		_active_game.queue_free()
 		_active_game = null
-	if is_instance_valid(_hud):
-		_hud.hide()
-		_hud.queue_free()
-		_hud = null
+	_copy_session += 1
+	_copy_success = null
+	_copy_failure = null
+	_copy_timer.stop()
+	_copy_feedback.hide()
+	_hud.hide()
 	_menu.show()
 	_code_form.hide()
 	_confirmation.hide()

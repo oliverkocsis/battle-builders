@@ -260,3 +260,49 @@ d.rectangle([5, 4, 10, 13], fill=(150, 154, 162))
 hammer.save(os.path.join(UI, "icon_dismantle.png"))
 
 print("construction art written")
+
+# -------------------------------------------------------- lobby artwork
+# A small clearing composed from the same tiles and sprites as the world.
+menu = Image.new("RGBA", (320, 192))
+grass, soil, _stone, path, water = [
+    img.crop((x, 0, x + TILE, TILE)) for x in range(0, img.width, TILE)
+]
+for y in range(0, menu.height, TILE):
+    for x in range(0, menu.width, TILE):
+        menu.paste(grass, (x, y))
+
+# Follow the stepped banks and footpath with the original terrain textures.
+menu_draw = ImageDraw.Draw(menu)
+for bank_row, bank in enumerate((46, 46, 40, 40, 34, 34, 28, 28, 24, 24, 21, 21)):
+    top = bank_row * 16
+    for x in range(bank):
+        tile = water if x < bank - 3 else soil
+        for row in range(top, top + 16):
+            menu_draw.point((x, row), fill=tile.getpixel((x % TILE, row % TILE)))
+for x in range(34, menu.width):
+    path_top = 143 - (x // TILE) * 5
+    for y in range(path_top, path_top + 12):
+        menu_draw.point((x, y), fill=path.getpixel((x % TILE, y % TILE)))
+
+bridge = build.crop((TILE * 2, 0, TILE * 3, 12))
+menu.paste(bridge, (4, 137))
+for x, y, sprite in (
+    (51, 13, tree), (72, 39, tree), (105, 10, tree),
+    (65, 77, rock), (49, 91, tree), (87, 100, rock),
+    (45, 154, tree), (87, 165, tree), (115, 158, rock),
+    (230, 0, tree), (258, 21, tree), (290, 12, tree),
+    (270, 69, rock), (297, 60, tree),
+    (245, 139, tree), (278, 146, tree), (308, 127, tree),
+):
+    menu.alpha_composite(sprite, (x, y))
+menu.save(os.path.join(UI, "menu_clearing.png"))
+
+# A stepped house silhouette with a cutout for the door.
+home = Image.new("RGBA", (16, 16))
+d = ImageDraw.Draw(home)
+for row, span in enumerate((2, 4, 6, 8, 10, 12, 14), start=1):
+    left = (16 - span) // 2
+    d.line([(left, row), (left + span - 1, row)], fill="#fff1cd")
+d.rectangle([3, 8, 12, 14], fill="#fff1cd")
+d.rectangle([7, 10, 9, 14], fill=(0, 0, 0, 0))
+home.save(os.path.join(UI, "icon_menu.png"))
