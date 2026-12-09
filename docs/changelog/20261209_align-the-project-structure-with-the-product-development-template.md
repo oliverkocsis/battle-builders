@@ -38,5 +38,5 @@ The [product development template](https://github.com/oliverkocsis/product-build
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-09
+- Version or release reference: commit `397d5fa3355986cc82b00f298d983dc13b1b484f` on `main`. [GitHub Pages run 48378825911](https://github.com/oliverkocsis/battle-builders/actions/runs/48378825911) passed the web export, smoke test, and deployment. The live site returned HTTP 200 after publication. The run reported the Node.js 20 deprecation already tracked in BB-031.
