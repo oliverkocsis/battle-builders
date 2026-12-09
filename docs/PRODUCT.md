@@ -2,7 +2,7 @@
 
 Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build and fight — and reshape the battlefield while the fight is happening.
 
-This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure, played either solo or together with friends in a shared session. Combat, the Slime King boss, saving, the rest of co-op multiplayer and the rest of V0.1 are specified and sequenced in [V0.1 backlog](backlog/0000-first-playable-adventure.md) until each is released, at which point it is folded in here. The [product vision](PRODUCT-VISION.md) describes the longer-term plans for multiple regions, a permanent base, vehicles, machines and competitive arenas.
+This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure, played either solo or together with friends in a shared session. Combat, the Slime King boss, saving, the rest of co-op multiplayer and the rest of V0.1 are specified and sequenced in [V0.1 backlog](backlog/0088-first-playable-adventure.md) until each is released, at which point it is folded in here. The [product vision](PRODUCT-VISION.md) describes the longer-term plans for multiple regions, a permanent base, vehicles, machines and competitive arenas.
 
 ## Product Definition
 
@@ -24,11 +24,11 @@ A single game where building is not just a creative tool but a tactical option d
 
 ### Solution
 
-A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Combat against monsters that must navigate around what the player builds is part of the same solution but not yet released — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).
+A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Combat against monsters that must navigate around what the player builds is part of the same solution but not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Success Criteria
 
-A child opens the published GitHub Pages URL on a tablet, collects wood and stone by touch, builds walls and bridges, fights slimes, defeats the Slime King, and their progress is still there when they reopen the page. This is the target for V0.1; see [V0.1 backlog](backlog/0000-first-playable-adventure.md) for what is still needed to reach it.
+A child opens the published GitHub Pages URL on a tablet, collects wood and stone by touch, builds walls and bridges, fights slimes, defeats the Slime King, and their progress is still there when they reopen the page. This is the target for V0.1; see [V0.1 backlog](backlog/0088-first-playable-adventure.md) for what is still needed to reach it.
 
 ### Scope
 
@@ -43,7 +43,7 @@ Released so far:
 - Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0000-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
+Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, local save/load, a main menu, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
@@ -64,7 +64,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
 ### World
 
-- One small hand-designed village map, at least 64 × 64 tiles, with a forest (trees), a rocky area (rocks), and the starting village (player spawn). A boss clearing is laid out in the map but its treasure chest, slimes and the Slime King are not yet released — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).
+- One small hand-designed village map, at least 64 × 64 tiles, with a forest (trees), a rocky area (rocks), and the starting village (player spawn). A boss clearing is laid out in the map but its treasure chest, slimes and the Slime King are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 - The player may explore the map in any order.
 - The map must remain editable visually in the Godot Editor; it is not generated from code.
 
@@ -80,7 +80,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 - Collecting is deliberate: the player stands next to a tree, rock or other collectable object and presses Interact (**Pak** / E). Each press gives one unit of material; the object disappears when empty. Walking past does nothing.
 - Materials stack up to 99 per slot. Tools and weapons occupy individual slots. A full inventory prevents collection and shows a clear message.
 - A resource HUD displays collected materials, updated by an inventory-changed signal.
-- Coins, a quick-access toolbar, and the rest of the inventory UI are not yet released — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).
+- Coins, a quick-access toolbar, and the rest of the inventory UI are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Building and Removal
 
@@ -104,13 +104,13 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - A browser that remembers an available game offers **Continue last game**. The invite works on another device. Shared world changes survive a server restart, and a world expires 30 days after the last player disconnects.
 - Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
 - Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
-- Session permissions, shared combat and the rest of co-op play are still to come — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).
+- Session permissions, shared combat and the rest of co-op play are still to come — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Interface
 
 - A resource HUD shows collected materials (see Resources and Inventory above).
 - All in-game text is in Dutch.
-- Health, coins, a current-objective display, combat, the Slime King boss, respawn and saving are not yet released — see [V0.1 backlog](backlog/0000-first-playable-adventure.md).
+- Health, coins, a current-objective display, combat, the Slime King boss, respawn and saving are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ## Business Rules
 

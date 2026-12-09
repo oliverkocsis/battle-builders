@@ -4,6 +4,51 @@ One small village map, collectible materials, buildable walls and floors, destru
 
 **Reprioritized 2026-12-04:** co-op multiplayer (formerly Phase 5) is pulled forward to right after BB-016, ahead of the remaining solo-gameplay stories below (BB-017 onward). BB-032 through BB-036 have no gameplay prerequisites beyond what's already built and can start immediately; BB-037 through BB-040 depend on combat/boss/save stories that still appear later in this list, so build those dependencies first even though they're written here.
 
+## Chase off little monsters, collect coins, and upgrade your gear
+
+**Status**
+Draft change request for product review. First development priority within this backlog group, ahead of BB-036. The phases below are milestones within one epic.
+
+**Context**
+Exploring the village should give players a way to earn coins and improve their character before facing the Slime King. The first little monsters are slimes, and a village shop gives those coins a purpose.
+
+**Requirements**
+
+### Phase 1 — Chase off slimes
+
+- Place small slimes around the village map. Players can bonk them with the starter wooden hammer using touch or keyboard controls. Slimes navigate around walls that players build during an encounter.
+- After enough bonks, a slime scurries away in a cartoon puff and leaves coins. Use **chase off** in the design and **wegjagen** in Dutch player-facing text. Use bouncy hit reactions and playful sounds. Keep blood, wounds, and death imagery out of the encounter.
+- Verify that a player can chase off a slime with starter gear and can tell when it has left coins.
+
+### Phase 2 — Collect and keep coins
+
+- Coins are visible pickups. Walking over an eligible pickup adds it to the player's personal balance, updates the HUD, and gives visual and sound feedback. A player can collect their reward once per encounter.
+- In shared games, everyone sees the same slime and its retreat. The proposed reward rule gives each player who landed a hit their own pickup, so the final hit and pickup timing do not determine who gets paid. Rejoining a game must not grant a reward already collected.
+- Restore a player's coin balance when they return using the same browser. All coins in this loop are earned through play.
+- Verify solo collection, two players earning and collecting their own rewards from the same slime, and restoration after closing and reopening the browser.
+
+### Phase 3 — Buy and equip gear
+
+- Add a village shop players can open with **Pak** on touch or keyboard. Show each item's price, what it does, and whether it is owned or equipped. Start with a sword, a second weapon with a different play style, and a basic shield. The starter hammer remains usable throughout the adventure.
+- Players can buy gear with coins and equip or swap owned items. A successful purchase deducts the price once and grants the item. If the player lacks coins or already owns the item, show why and leave their balance and gear as they were.
+- Restore owned and equipped gear with the player's saved coin balance. Verify the full loop from chasing off a slime to buying, equipping, using, and restoring an upgrade.
+
+### Phase 4 — Add shield tiers and balance the loop
+
+- Offer at least two shield tiers. The basic shield reduces damage from a blocked hit. The proposed higher-priced shield reduces more damage and has wider blocking coverage. Show both differences in the shop and make them observable during play.
+- Tune coin drops and prices so a child can earn their first upgrade through ordinary village exploration before the boss. Keep drop amounts, prices, and equipment stats editable in the Godot Inspector.
+- Playtest the complete loop on the target tablet and on desktop, solo and with friends. Confirm players can understand how to earn coins, afford an upgrade, and tell how a higher-tier shield helps.
+
+**Dependencies**
+
+- Deliver BB-018 through BB-022 as the foundations for slime encounters and rewards, then build on BB-037 for shared combat and BB-027 and BB-040 for personal saves. Use BB-017 where gear selection needs quick access. Account-free games provide the shared-world and reconnect flow.
+- The village shop brings the purchase and equip portion of the [Personal Base backlog](0100-personal-base.md#shop) forward into V0.1. Selling, crafting, and a permanent base are outside this epic.
+
+**Decisions before development**
+
+- Approve the proposed co-op reward rule and whether a player's coin balance and gear are shared across worlds or saved separately for each world on the same browser.
+- Decide when slimes return so players can keep earning coins when revisiting a saved world, and confirm the second weapon and higher-tier shield behavior.
+
 ## BB-036 — Implement session permissions
 
 **Context**
