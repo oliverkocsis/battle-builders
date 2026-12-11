@@ -45,10 +45,12 @@ Players should get their material backpack back when they return to a shared wor
 - In local Chromium against the real relay, collected two wood, spent one on a floor, and recovered one wood via the menu, refresh, rejoining with an invite, and rejoining with the typed code after visiting a different world. The different world and a separate browser context started empty. Closing the game page and opening the invite in a fresh tab in the same profile also restored the backpack.
 - A simulated browser interruption held back the relay's build acknowledgement. Refreshing then recovered the accepted build's cost from the receipt, without charging again. A second same-profile tab took over the existing world and kept the same balance.
 - A separate headless Chrome process restarted with the same temporary profile, retained a one-wood test checkpoint and the same relay ticket, and displayed one wood after joining. The first restart harness attempt timed out waiting for the join; a longer initialization wait fixed the test.
-- A physical tablet was not tested. No production deployment was performed.
+- A physical tablet was not tested.
 - Release-candidate verification reran the gameplay smoke test and both multiplayer suites successfully after synchronizing the documentation.
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-11
+- Version or release reference: commit `844cef4775b41d87b569996cf0d3d4da4f5d46d8`
+- [GitHub Pages run 48803309014](https://github.com/oliverkocsis/battle-builders/actions/runs/48803309014) passed the Web export and automated tests and published the game. The existing production relay was unchanged.
+- In an isolated Chromium profile on [the live site](https://battlebuilders.nl/), created a world, collected one wood, refreshed, and resumed the same world. The HUD still showed one wood, with no pending action and no browser console errors.
