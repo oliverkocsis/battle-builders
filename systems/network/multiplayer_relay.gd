@@ -13,6 +13,7 @@ signal action_finished(result: Dictionary)
 const RELAY_URL := "wss://relay.battlebuilders.nl"
 const CODE_ALPHABET := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 const CONNECT_TIMEOUT := 8.0
+const BackpackSave = preload("res://systems/network/backpack_save.gd")
 
 # Only the headless relay installs a host. The same RPC node is available
 # before the lobby or any game scene is loaded, on both ends.
@@ -20,12 +21,24 @@ var host: Node
 var _pending_join: Array = []
 var _attempt := 0
 var _browser_ticket := Crypto.new().generate_random_bytes(16).hex_encode()
+var _ticket_loaded: JavaScriptObject
 
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_send_join)
 	multiplayer.connection_failed.connect(_connection_failed)
 	multiplayer.server_disconnected.connect(_server_disconnected)
+	if OS.has_feature("web"):
+		_ticket_loaded = JavaScriptBridge.create_callback(_set_browser_ticket)
+		BackpackSave.install_browser_bridge().loadTicket(_ticket_loaded, _browser_ticket)
+
+
+func _set_browser_ticket(arguments: Array) -> void:
+	_browser_ticket = arguments[0]
+	_ticket_loaded = null
+	var peer := multiplayer.multiplayer_peer
+	if peer is WebSocketMultiplayerPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_send_join()
 
 
 func open_game(kind: String, invitation: String = "") -> void:
@@ -78,7 +91,7 @@ func _relay_url() -> String:
 
 
 func _send_join() -> void:
-	if not _pending_join.is_empty():
+	if _ticket_loaded == null and not _pending_join.is_empty():
 		admit.rpc_id(1, _pending_join[0], _pending_join[1], _browser_ticket)
 
 

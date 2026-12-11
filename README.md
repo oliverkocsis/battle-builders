@@ -6,7 +6,7 @@ A child-friendly top-down 2D action-adventure game that combines the building fr
 
 Built with **Godot 4** and **GDScript**, and played in a **tablet browser**.
 
-> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build walls, floors and bridges. Friends can play in shared worlds that remember their buildings and resources. Combat, the Slime King and personal saves are still in development. See the [Backlog](docs/backlog/) for what's left.
+> **Status:** in development. The V0.1 foundation — world, player movement, camera, collisions, touch controls, web export and GitHub Pages deployment — is built, you can collect wood and stone into a backpack, and you can build walls, floors and bridges. Shared worlds remember their buildings and resources, and your browser remembers your backpack for each world. Combat, the Slime King and broader progression saves are still in development. See the [Backlog](docs/backlog/) for what's left.
 
 ---
 
@@ -30,7 +30,9 @@ Choose **Nieuw spel starten** to create a world or **Meedoen met een code** to
 join one. While playing, select the code in the top-right corner to copy your
 invite link, or select the home icon beside it to return to the menu. Up to four
 players can play in a world. Choose **Laatste spel hervatten** to return on the
-same browser. Shared worlds expire after 30 days with nobody connected.
+same browser. Returning to the same world restores your backpack in that browser
+profile. The invite works elsewhere, but does not carry your materials. Shared
+worlds expire after 30 days with nobody connected.
 
 Right now you can walk around the village, the forest, the rocky area and the
 boss clearing, collect wood and stone, and build with them. No mouse needed:

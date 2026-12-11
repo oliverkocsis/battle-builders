@@ -9,6 +9,8 @@ extends SceneTree
 ## Run it with:
 ##   godot --headless --path . --script tests/smoke_test.gd
 
+const BackpackSave = preload("res://systems/network/backpack_save.gd")
+
 var failures: int = 0
 
 
@@ -131,6 +133,7 @@ func _initialize() -> void:
 	var leftover := bag.add_items(wood, 99 * 24 + 5)
 	check("a full backpack hands back what did not fit (%d)" % leftover, leftover == 5)
 	check("a full backpack has no room for stone", not bag.has_room_for(stone))
+	_check_backpack_recovery(wood, stone)
 
 	print("\n--- collecting is deliberate ---")
 	var inventory: Inventory = player.inventory
@@ -281,6 +284,43 @@ func _initialize() -> void:
 	else:
 		print("%d CHECK(S) FAILED" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+func _check_backpack_recovery(wood: ResourceType, stone: ResourceType) -> void:
+	print("\n--- backpack recovery ---")
+	var original := BackpackSave.new()
+	original.inventory.add_items(wood, 3)
+	original.inventory.add_items(stone, 110)
+	original.inventory.add_coins(8)
+	var collect_id := "1".repeat(32)
+	original.begin_action("collect", wood, 0, collect_id)
+	var restored := BackpackSave.new()
+	restored._decode(original._encode())
+	check("recovery restores multiple materials and stacks, but not coins",
+		restored.inventory.get_quantity(wood) == 3 and restored.inventory.get_quantity(stone) == 110
+		and restored.inventory.coins == 0)
+	check("an interrupted pickup has a receipt ID but no materials yet", restored.pending.get("id") == collect_id)
+	var pickup := {"id": collect_id, "ok": true, "amount": 1}
+	restored.settle(pickup)
+	var next_open := BackpackSave.new()
+	next_open._decode(restored._encode())
+	next_open.settle(pickup)
+	check("replaying a pickup receipt does not grant another material",
+		next_open.inventory.get_quantity(wood) == 4 and next_open.pending.is_empty())
+
+	var build_id := "2".repeat(32)
+	next_open.begin_action("build", wood, -2, build_id)
+	var after_build := BackpackSave.new()
+	after_build._decode(next_open._encode())
+	after_build.settle({"id": build_id, "ok": true})
+	var after_reload := BackpackSave.new()
+	after_reload._decode(after_build._encode())
+	check("reopening after a committed build retains its cost",
+		after_reload.inventory.get_quantity(wood) == 2 and after_reload.pending.is_empty())
+	after_reload.begin_action("dismantle", wood, 2, "3".repeat(32))
+	after_reload.settle({})
+	check("an interrupted action with no matching receipt does not grant a refund",
+		after_reload.inventory.get_quantity(wood) == 2 and after_reload.pending.is_empty())
 
 
 ## BB-012 to BB-015: Bouw chooses, the square in front, Zet builds, Pak takes down.

@@ -1,7 +1,9 @@
 extends Node2D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const BackpackSave = preload("res://systems/network/backpack_save.gd")
 const MOTION_INTERVAL := 0.05
+const BACKPACK_SAVE_FAILED := "Je rugzak kon niet worden opgeslagen."
 
 @onready var players: Node2D = $Players
 @onready var village: Node2D = $VillageMap
@@ -11,10 +13,8 @@ const MOTION_INTERVAL := 0.05
 
 var local_player: Player
 var room_snapshot: Dictionary = {}
-var room_inventory: Inventory
-var interrupted_action: Dictionary = {}
+var backpack: BackpackSave
 var _collectables: Dictionary[String, Collectable] = {}
-var _pending_action: Dictionary = {}
 var _motion_elapsed := 0.0
 var _crypto := Crypto.new()
 
@@ -41,14 +41,13 @@ func _ready() -> void:
 	MultiplayerRelay.player_moved.connect(_update_remote_motion)
 	MultiplayerRelay.world_changed.connect(_apply_change)
 	MultiplayerRelay.action_finished.connect(_finish_action)
-	if not interrupted_action.is_empty():
-		_pending_action = interrupted_action
+	if not backpack.pending.is_empty():
 		var receipt: Dictionary = room_snapshot.receipt
-		if receipt.get("id") == _pending_action.id:
+		if receipt.get("id") == backpack.pending.id:
 			_finish_action(receipt)
 		else:
-			_pending_action = {}
-			construction.action_refused.emit("De laatste actie is niet voltooid.")
+			var saved := backpack.settle({})
+			construction.action_refused.emit("De laatste actie is niet voltooid." if saved else BACKPACK_SAVE_FAILED)
 
 
 func _physics_process(delta: float) -> void:
@@ -69,8 +68,8 @@ func _spawn_player(id: int) -> Player:
 	player.position = players.to_local(spawn_point.global_position)
 	if id == multiplayer.get_unique_id():
 		local_player = player
-		if room_inventory != null:
-			player.inventory = room_inventory
+		if backpack != null:
+			player.inventory = backpack.inventory
 		player.construction = construction
 		construction.player = player
 	players.add_child(player)
@@ -112,37 +111,27 @@ func request_collection(target: Collectable) -> void:
 
 
 func _request_action(kind: String, cell: Vector2i, key: String, material: ResourceType, amount: int) -> bool:
-	if not _pending_action.is_empty():
+	if not backpack.pending.is_empty():
 		return false
 	var receipt_id := _crypto.generate_random_bytes(16).hex_encode()
-	_pending_action = {"kind": kind, "material": material, "amount": amount, "id": receipt_id}
+	if not backpack.begin_action(kind, material, amount, receipt_id):
+		construction.action_refused.emit(BACKPACK_SAVE_FAILED)
+		return false
 	MultiplayerRelay.submit_action.rpc_id(1, kind, cell, key, receipt_id)
 	return true
 
 
 func _finish_action(result: Dictionary) -> void:
-	if _pending_action.is_empty() or _pending_action.id != result.get("id"):
+	var action := backpack.pending
+	if action.is_empty() or action.id != result.get("id"):
 		return
-	var action := _pending_action
-	_pending_action = {}
-	if not result.ok:
+	var saved := backpack.settle(result)
+	if not saved:
+		construction.action_refused.emit(BACKPACK_SAVE_FAILED)
+	elif not result.ok:
 		construction.action_refused.emit("Dit kon niet. Probeer opnieuw.")
-		return
-	var material: ResourceType = action.material
-	var amount: int = action.amount
-	if action.kind == "collect":
-		local_player.inventory.add_items(material, result.amount)
-		local_player.collected.emit(material, result.amount)
-	elif amount < 0:
-		local_player.inventory.consume(material, -amount)
-	else:
-		local_player.inventory.add_items(material, amount)
-
-
-func take_pending_action() -> Dictionary:
-	var action := _pending_action
-	_pending_action = {}
-	return action
+	elif action.kind == "collect":
+		local_player.collected.emit(BackpackSave.MATERIALS[action.material], result.amount)
 
 
 func _apply_change(change: Dictionary) -> void:

@@ -13,7 +13,7 @@
 | User interface | Control nodes and containers |
 | Touch interface | Godot `TouchScreenButton` and an on-screen virtual joystick |
 | Data definitions | Custom Godot `Resource` files under `data/` |
-| Local save format | Versioned JSON in `user://` |
+| Web backpack format | Versioned JSON in browser `localStorage`, keyed by stable world invite |
 | Initial build target | Godot Web (HTML5) export, single Web preset — see [Battle Builders is web-only for now] |
 | Hosting | GitHub Pages |
 | Deployment | GitHub Actions workflow (`.github/workflows/deploy.yml`) exporting the web build and publishing it on push to `main` |
@@ -28,7 +28,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 - **Named input actions.** All controls go through Godot's `InputMap`; touch buttons and keyboard keys press the same named actions, so gameplay code never checks which input device is active.
 - **Separation of responsibilities.** The player controller does not manage construction costs, saves, or progression directly; systems communicate through direct calls and Godot signals.
 - **The relay owns shared worlds.** The server starts a headless map for each occupied world. It admits players, validates construction and collection, writes shared changes before acknowledging them, and sends snapshots and updates only to members of the selected world.
-- **The client drives movement and inventory.** Movement is forwarded by the relay. The browser validates material costs and inventory space, then updates its backpack when the server confirms the world change. The server validates world geometry, range, and availability using reported player positions. A modified client can bypass its own inventory checks. A short-lived tab ticket lets a reconnecting tab recover the last committed action receipt.
+- **The client drives movement and inventory.** Movement is forwarded by the relay. The browser validates material costs and inventory space, then updates its backpack when the server confirms the world change. The server validates world geometry, range, and availability using reported player positions. A modified client can bypass its own inventory checks. A private browser ticket lets the client recover its last committed action receipt after reconnecting.
 - **Tiles over scenes for simple construction.** Walls and floors are tiles on a `ConstructionLayer`, not individual scene instances, so the world can hold thousands of built tiles without becoming slow. Interactive objects (chests, future machines) get their own scenes.
 - Avoid premature abstraction, generic frameworks and unused systems — build only what the current change request needs.
 
@@ -40,6 +40,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Resource definitions | What a material is (id, display name, icon, stack limit) | `data/resource_*.tres` |
 | Collectables | Trees, rocks — anything the player can gather from | `scenes/world/collectable.gd` |
 | Inventory | Stacking storage, add/remove, overflow handling | part of the player scene |
+| Backpack recovery | Web material balances and interrupted-action recovery per world and browser profile | `systems/network/backpack_save.gd` |
 | Resource HUD | Displays inventory via the `inventory_changed` signal | `scenes/ui/resource_hud.tscn` |
 | Construction definitions | What can be built (id, display name, icon, cost, tile) | `data/building_*.tres` |
 | Construction layer | Tile-based placement/removal, collision via tileset | `ConstructionLayer` in the map scene, `data/construction_tileset.tres` |
@@ -52,7 +53,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Multiplayer server | Validates shared actions, routes updates within a room, and saves each shared world | `scenes/server/relay_server.gd`, `scenes/server/game_sessions.gd`, `scenes/server/game_world.gd` |
 | Player avatar spawning | Spawns and updates room members by peer ID | `scenes/main/game.gd` |
 
-Planned systems include session permissions, combat, enemy AI, the boss, economy, personal save and progression, crafting, machines, vehicles, and audio. See the [backlog](backlog/).
+Planned systems include session permissions, combat, enemy AI, the boss, economy, broader personal saves and progression, crafting, machines, vehicles, and audio. See the [backlog](backlog/).
 
 ## Data Models
 
@@ -70,6 +71,8 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 **Multiplayer relay.** The Web build connects to `wss://relay.battlebuilders.nl`. nginx terminates TLS and forwards to `127.0.0.1:9000` on the always-on `bb-relay` VM in GCP project `battle-builders-3669`, zone `us-central1-a`. `deploy/deploy_relay.sh` imports the runtime assets and installs the systemd service. The Web export includes the shared RPC script and excludes the headless server scripts.
 
 **World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, and a bounded set of recent action receipts. Backpacks and accounts are outside this storage. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
+
+**Backpack storage.** The Web client records at most one pending material action alongside each world's saved balance. After confirmation it writes the new balance and clears the pending action together. If the page closes before confirmation, the next join can settle the action using the relay's retained receipt. Web Locks serialize same-world access across tabs where supported. The local balance is unsigned and unencrypted; it is a progress save for trusted play, not a server-enforced balance or an anti-cheat control.
 
 ## Development Standards
 

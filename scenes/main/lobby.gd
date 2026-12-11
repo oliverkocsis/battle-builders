@@ -1,6 +1,7 @@
 extends Node
 
 const GAME := preload("res://scenes/main/game.tscn")
+const BackpackSave = preload("res://systems/network/backpack_save.gd")
 const LAST_GAME_KEY := "battle-builders-last-game"
 
 @onready var _menu: CanvasLayer = $Menu
@@ -25,9 +26,10 @@ var _browser_paste: JavaScriptObject
 var _active_game: Node
 var _last_invite := ""
 var _page_invite := ""
-var _room_inventory: Inventory
-var _inventory_invite := ""
-var _interrupted_action: Dictionary = {}
+var _backpacks: Dictionary[String, BackpackSave] = {}
+var _backpack_claim: JavaScriptObject
+var _backpack_claimed: JavaScriptObject
+var _world_updates: Array[Callable] = []
 var _busy := false
 var _join_kind := ""
 var _requested_invite := ""
@@ -39,6 +41,12 @@ func _ready() -> void:
 	MultiplayerRelay.refused.connect(_refused)
 	MultiplayerRelay.disconnected.connect(_disconnected)
 	MultiplayerRelay.invite_checked.connect(_update_continue)
+	MultiplayerRelay.player_joined.connect(func(id: int, state: Array) -> void:
+		_queue_world_update(MultiplayerRelay.player_joined.emit.bind(id, state)))
+	MultiplayerRelay.player_left.connect(func(id: int) -> void:
+		_queue_world_update(MultiplayerRelay.player_left.emit.bind(id)))
+	MultiplayerRelay.world_changed.connect(func(change: Dictionary) -> void:
+		_queue_world_update(MultiplayerRelay.world_changed.emit.bind(change)))
 	_last_invite = _read_last_invite()
 	_page_invite = _read_page_invite()
 	_code_left.text_changed.connect(_code_changed.bind(_code_left))
@@ -192,22 +200,56 @@ func _show_status(message: String) -> void:
 
 
 func _enter_game(snapshot: Dictionary) -> void:
+	if not OS.has_feature("web"):
+		_open_world(snapshot)
+		return
+	# Admission replaces a prior connection using this browser ticket. Wait
+	# for that tab to stop writing before reading or settling the saved action.
+	_backpack_claimed = JavaScriptBridge.create_callback(_open_world_after_claim.bind(snapshot))
+	var bridge := JavaScriptBridge.get_interface("battleBuildersBackpack")
+	_backpack_claim = bridge.claim(BackpackSave.STORAGE_PREFIX + snapshot.invite, _backpack_claimed)
+
+
+func _open_world_after_claim(_arguments: Array, snapshot: Dictionary) -> void:
+	_open_claimed_world.call_deferred(snapshot)
+
+
+func _open_claimed_world(snapshot: Dictionary) -> void:
+	if _backpack_claim != null:
+		_backpack_claimed = null
+		_open_world(snapshot)
+
+
+func _queue_world_update(update: Callable) -> void:
+	# Keep reliable changes that arrive after admission while another tab
+	# is releasing the backpack. Movement continues to arrive periodically.
+	if _backpack_claim != null and not is_instance_valid(_active_game):
+		_world_updates.append(update)
+
+
+func _open_world(snapshot: Dictionary) -> void:
 	_busy = false
 	_last_invite = snapshot.invite
 	_remember_last(_last_invite)
 	_continue.show()
 	_menu.hide()
 
-	if _inventory_invite != _last_invite:
-		_room_inventory = Inventory.new()
-		_inventory_invite = _last_invite
-		_interrupted_action = {}
+	var backpack := BackpackSave.new()
+	var persistent := backpack.restore(_last_invite)
+	if persistent:
+		_backpacks.erase(_last_invite)
+	else:
+		backpack = _backpacks.get(_last_invite, backpack)
+		_backpacks[_last_invite] = backpack
 	_active_game = GAME.instantiate()
 	_active_game.room_snapshot = snapshot
-	_active_game.room_inventory = _room_inventory
-	_active_game.interrupted_action = _interrupted_action
-	_interrupted_action = {}
+	_active_game.backpack = backpack
 	add_child(_active_game)
+	for update in _world_updates:
+		update.call()
+	_world_updates.clear()
+	if OS.has_feature("web") and not persistent:
+		_active_game.resource_hud.show_message("Je rugzak wordt niet bewaard als je dit tabblad sluit.")
 	_copy_button.text = MultiplayerRelay.format_code(snapshot.code)
 	_hud.show()
 
@@ -256,15 +298,20 @@ func _leave_game() -> void:
 
 func _disconnected() -> void:
 	_close_game()
+	_busy = false
 	_show_status("Verbinding verbroken. Kies ‘Laatste spel hervatten’ om opnieuw te verbinden.")
 
 
 func _close_game() -> void:
+	_world_updates.clear()
 	if is_instance_valid(_active_game):
-		_interrupted_action = _active_game.take_pending_action()
 		remove_child(_active_game)
 		_active_game.queue_free()
 		_active_game = null
+	if _backpack_claim != null:
+		_backpack_claim.release()
+		_backpack_claim = null
+		_backpack_claimed = null
 	_copy_session += 1
 	_copy_success = null
 	_copy_failure = null
