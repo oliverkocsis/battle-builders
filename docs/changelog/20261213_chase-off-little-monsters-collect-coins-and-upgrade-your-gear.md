@@ -130,5 +130,8 @@ These Dutch prompts are retained for context. The selected Option A requirements
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-13
+- Version or release reference: commit `86271949b8d955972c1d67725fc07fa9400047d1`.
+- [GitHub Pages run 49156552150](https://github.com/oliverkocsis/battle-builders/actions/runs/49156552150) passed the Web export, gameplay smoke test and account-free multiplayer integration test, and published the game. The existing Node.js 20 deprecation warning remains tracked under BB-031.
+- The production relay restarted at 20:05 UTC on the matching source; the deployed session script checksum matched the commit. The deploy script’s editor import stalled under memory pressure after writing the import cache. Stopping only that process freed memory; the imported relay passed a headless script check, and the normal service install and restart then completed without replacing the saved worlds.
+- Verified at [battlebuilders.nl](https://battlebuilders.nl/): two independent Chromium clients joined the same world, and the second saw a shopper disappear and return. The first client chased off three slimes, collected 15 coins, bought and equipped the stone hammer, and restored the hammer and the post-purchase balance after refreshing.
