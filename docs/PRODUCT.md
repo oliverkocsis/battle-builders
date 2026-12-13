@@ -2,7 +2,7 @@
 
 Battle Builders is a child-friendly top-down 2D action-adventure game that combines the building freedom of Minecraft with the combat and unlocking of Brawl Stars: explore, gather, build and fight — and reshape the battlefield while the fight is happening.
 
-This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure, played either solo or together with friends in a shared session. Combat, the Slime King boss, broader progress saves, and the rest of V0.1 are specified and sequenced in the [V0.1 backlog](backlog/0088-first-playable-adventure.md) until each is released, at which point it is folded in here. The [product vision](PRODUCT-VISION.md) describes the longer-term plans for multiple regions, a permanent base, vehicles, machines and competitive arenas.
+This document specifies the behavior **released so far**, toward the first version (V0.1): a small, complete playable adventure, played either solo or together with friends in a shared session. The Slime King boss, broader progress saves, and the rest of V0.1 are specified and sequenced in the [V0.1 backlog](backlog/0088-first-playable-adventure.md) until each is released, at which point it is folded in here. The [product vision](PRODUCT-VISION.md) describes the longer-term plans for multiple regions, a permanent base, vehicles, machines and competitive arenas.
 
 ## Product Definition
 
@@ -24,7 +24,7 @@ A single game where building is not just a creative tool but a tactical option d
 
 ### Solution
 
-A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Combat against monsters that must navigate around what the player builds is part of the same solution but not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Red slimes navigate around what the player builds. Chasing them off earns coins for hammer upgrades.
 
 ### Success Criteria
 
@@ -41,11 +41,12 @@ Released so far:
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
 - Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
-- Each browser profile remembers its material backpack for each shared world.
+- The Hammer Trail: six starter hearts, a wooden hammer, red slime encounters, personal coin pickups, and three shops with stone and iron upgrades.
+- Each browser profile remembers its material backpack, coins, owned hammers, and equipped hammer separately for each shared world.
 - A pixel-art main menu and top-right in-game controls for copying an invitation and returning to the menu.
 - Deployment to a public, live GitHub Pages URL.
 
-Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, health and combat, the slime enemy and the Slime King boss, monster rewards, treasure chests, respawn on defeat, broader progress saves, sound/effects, and the rest of co-op play — session permissions, shared combat, cooperative boss scaling, revival and personal rewards within a shared session.
+Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, the Slime King, treasure chests, broader progress saves and sound effects, session permissions, cooperative boss scaling, and teammate revival.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
@@ -65,7 +66,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
 ### World
 
-- One small hand-designed village map, at least 64 × 64 tiles, with a forest (trees), a rocky area (rocks), and the starting village (player spawn). A boss clearing is laid out in the map but its treasure chest, slimes and the Slime King are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+- One small hand-designed village map, at least 64 × 64 tiles, with a forest (trees), a rocky area (rocks), and the starting village (player spawn). A boss clearing is laid out in the map but its treasure chest and the Slime King are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 - The player may explore the map in any order.
 - The map must remain editable visually in the Godot Editor; it is not generated from code.
 
@@ -73,15 +74,16 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
 - One playable character, free eight-directional movement.
 - A smooth top-down camera that follows the player.
+- The player starts with six hearts and a wooden hammer. At zero hearts they return to the village with full health and keep their materials, coins and hammers.
 - Movement speed and other balancing values are exposed in the Inspector.
 
 ### Resources and Inventory
 
 - Materials: wood (from trees), stone (from rocks).
-- Collecting is deliberate: the player stands next to a tree, rock or other collectable object and presses Interact (**Pak** / E). Each press gives one unit of material; the object disappears when empty. Walking past does nothing.
+- **Actie** (E / tablet button) previews the closest valid target in reach in the direction the player faces. One press acts on that target only, never through an obstacle, and does nothing without a target. It harvests materials, picks up coins, removes eligible built blocks, swings the hammer or opens a shop door.
+- One press on a tree or rock gives one unit of material; the object disappears when empty. Walking past does nothing.
 - Materials stack up to 99 per slot. Tools and weapons occupy individual slots. A full inventory prevents collection and shows a clear message.
-- A resource HUD displays collected materials, updated by an inventory-changed signal.
-- Coins, a quick-access toolbar, and the rest of the inventory UI are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+- A quick-access toolbar and the rest of the inventory UI are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Building and Removal
 
@@ -90,12 +92,20 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - **Bouw** (Q / tablet button) opens a list of buildable blocks plus "nothing"; A/D or the arrow keys pick on keyboard, tapping a card picks on tablet. The player stands still while the list is open.
 - The tile in front of the player (in the direction they are facing) highlights green if buildable, red with a cross if not.
 - **Zet** (F / tablet button) places the selected block on the highlighted tile, consuming the required materials.
-- **Pak** (E / tablet button) on a block the player built takes it down and refunds all its materials; there is no separate take-down control.
+- **Actie** (E / tablet button) on a block the player built takes it down and refunds all its materials; there is no separate take-down control.
 - Buildable: wooden walls (2 wood), stone walls (3 stone), wooden floors (1 wood), stone paths (2 stone). Walls block movement; floors and paths do not.
 - Wooden floors and stone paths may also be built on water, bridging it; taking the floor or path back down makes the water block movement again, exactly as it did before.
-- A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance), the ground type is not buildable (not grass/soil/path, or water for a wall), something already occupies the cell, or there are insufficient materials.
-- A player can wall themselves in on up to eight sides but is never permanently trapped: facing a wall they built and pressing Pak always takes it down.
+- A placement is rejected, without consuming materials, if: nothing is selected, the tile is out of construction range, the tile is a protected cell (player spawn, boss clearing entrance, shop doors and exit areas), the ground type is not buildable (not grass/soil/path, or water for a wall), something already occupies the cell, or there are insufficient materials.
+- A player can wall themselves in on up to eight sides but is never permanently trapped: facing a wall they built and pressing **Actie** always takes it down.
 - A key-help panel on desktop shows the current key bindings, read live from the Input Map.
+
+### Slime encounters and shops
+
+- Idle red slimes with glasses and front teeth are harmless. A slime has five hearts and only chases players who hit it during that encounter. If none remain in chase range, it returns to idle, heals, and clears reward eligibility. A hammer bonk on a friend is harmless and causes no damage or knockback.
+- A slime squashes and marks its landing before jumping. A hit costs one heart; the player can move out of the landing area. A slime waits three seconds after a jump, and only one slime at a time commits to attacking any one player. Slimes route around construction and wait if boxed in; opening a route lets them resume pursuit.
+- The last hit chases the slime off in a startled hop and a soft puff with a pop sound. Each player who hit it earns one personal pickup worth five coins at that spot, regardless of hammer or last hit. Pickups must be collected with **Actie**, are visible only to their owners, and cannot be collected twice. The slime can return after 60 seconds once its spawn is clear.
+- The village, forest edge and rocky area each have a shop with the same hammer sign and catalogue. **Actie** at a doorway opens a private shop. The shopper keeps their slot but is absent from the shared map: other players cannot see, collide with, or target them, and slimes stop targeting them. **Naar buiten** returns the shopper to a free tile outside that shop. The shared world keeps running.
+- The wooden hammer is free and deals one heart. Stone costs 15 coins and deals two hearts. Iron costs 25 coins and deals three hearts. Upgrades can be bought independently; a successful purchase equips the new hammer, and owned hammers can be swapped at any shop. A blocked purchase explains why without changing coins or equipment.
 
 ### Multiplayer
 
@@ -106,20 +116,21 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
 - Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
 - The game saves the material balance after confirmed gains and spending. It restores that balance when a player returns to the same world in the same browser profile, whether they resume from the menu, refresh or reopen the browser, or rejoin by code or link. A different world, a different browser profile or cleared site data starts with an empty backpack. An invitation grants access to the world, not to another player's backpack.
-- Session permissions, shared combat and the rest of co-op play are still to come — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+- Coins and hammer ownership/equipment are private to the same world and browser profile, like the backpack. They are restored on returning, including after closing the browser; an invite alone cannot access someone else’s progress.
+- Session permissions, cooperative boss scaling and revival are still to come — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ### Interface
 
 - The main menu uses the world’s pixel art and offers **Nieuw spel starten**, **Meedoen met een code**, and **Laatste spel hervatten** when a last game is available.
 - The game code and home icon sit together at the top right on desktop and tablet. Selecting the code copies the invite link in the browser or the formatted code in the native build and briefly displays the result below the controls. The home icon returns to the main menu and has the accessible name **Naar menu**.
-- A resource HUD shows collected materials (see Resources and Inventory above).
+- The HUD shows current hearts, materials, coins, the equipped hammer and the action that will happen on pressing **Actie**.
 - All in-game text is in Dutch.
-- Health, coins, a current-objective display, combat, the Slime King boss and respawn are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+- A current-objective display and the Slime King boss are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ## Business Rules
 
 - Collecting and building/removal both follow the rules above exactly; a rejected action never partially consumes materials or partially modifies the world.
-- Protected cells (player spawn, boss clearing entrance) can never be built on, so the paths to and from them can never be sealed.
+- Protected cells (player spawn, boss clearing entrance, shop doors and exit areas) can never be built on, so the paths to and from them can never be sealed.
 
 ## Non-functional Requirements
 

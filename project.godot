@@ -30,7 +30,7 @@ window/handheld/orientation=1
 ; Every control in the game goes through these named actions.
 ; The three building keys sit right next to W A S D, so one hand walks and
 ; the same hand reaches every action without looking:
-;   interact (E) "Pak" collects, and takes down blocks you built.
+;   interact (E) "Actie" collects, and takes down blocks you built.
 ;   choose_building (Q) "Bouw" opens the list of things to build.
 ;   place_building (F) "Zet" puts it down in front of the player.
 ; Space (dodge) and Shift (sprint) stay free for running and fighting.

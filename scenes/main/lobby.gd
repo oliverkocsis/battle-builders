@@ -47,6 +47,8 @@ func _ready() -> void:
 		_queue_world_update(MultiplayerRelay.player_left.emit.bind(id)))
 	MultiplayerRelay.world_changed.connect(func(change: Dictionary) -> void:
 		_queue_world_update(MultiplayerRelay.world_changed.emit.bind(change)))
+	MultiplayerRelay.adventure_changed.connect(func(update: Dictionary) -> void:
+		_queue_world_update(MultiplayerRelay.adventure_changed.emit.bind(update)))
 	_last_invite = _read_last_invite()
 	_page_invite = _read_page_invite()
 	_code_left.text_changed.connect(_code_changed.bind(_code_left))

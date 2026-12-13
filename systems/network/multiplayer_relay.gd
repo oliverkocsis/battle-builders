@@ -9,6 +9,8 @@ signal player_left(id: int)
 signal player_moved(id: int, state: Array)
 signal world_changed(change: Dictionary)
 signal action_finished(result: Dictionary)
+signal slimes_changed(states: Dictionary)
+signal adventure_changed(update: Dictionary)
 
 const RELAY_URL := "wss://relay.battlebuilders.nl"
 const CODE_ALPHABET := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -133,9 +135,9 @@ func admit(kind: String, invitation: String, ticket: String = "") -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func submit_motion(position: Vector2, velocity: Vector2, facing: Vector2) -> void:
+func submit_motion(position: Vector2, velocity: Vector2, facing: Vector2, epoch: int = 0) -> void:
 	if host != null:
-		host.move_player(multiplayer.get_remote_sender_id(), position, velocity, facing)
+		host.move_player(multiplayer.get_remote_sender_id(), position, velocity, facing, epoch)
 
 
 @rpc("any_peer", "reliable")
@@ -187,3 +189,25 @@ func receive_change(change: Dictionary) -> void:
 @rpc("authority", "reliable")
 func receive_action(result: Dictionary) -> void:
 	action_finished.emit(result)
+
+
+@rpc("any_peer", "reliable")
+func submit_aimed(kind: String, cell: Vector2i, key: String, receipt: String, pose: Array) -> void:
+	if host != null:
+		host.aimed_action(multiplayer.get_remote_sender_id(), kind, cell, key, receipt, pose)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 2)
+func receive_slimes(states: Dictionary) -> void:
+	slimes_changed.emit(states)
+
+
+@rpc("authority", "reliable")
+func receive_adventure(update: Dictionary) -> void:
+	adventure_changed.emit(update)
+
+
+@rpc("any_peer", "reliable")
+func submit_shop(kind: String, key: String, epoch: int) -> void:
+	if host != null:
+		host.shop_action(multiplayer.get_remote_sender_id(), kind, key, epoch)

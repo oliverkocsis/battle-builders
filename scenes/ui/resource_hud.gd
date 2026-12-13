@@ -53,6 +53,8 @@ func set_player(p: Player) -> void:
 		construction.action_refused.connect(show_message)
 		construction.dismantled.connect(_on_dismantled)
 	_update_display()
+	set_hearts(player.max_hearts, player.max_hearts)
+	set_hammer("wood")
 
 
 ## Shows a message for a moment, replacing any message already showing.
@@ -84,3 +86,24 @@ func _on_dismantled(building: BuildingDefinition, _cell: Vector2i) -> void:
 
 func _on_inventory_full(_material: ResourceType) -> void:
 	show_message(inventory_full_text)
+
+
+func set_hearts(hearts: int, maximum: int) -> void:
+	$MarginContainer/VBoxContainer/Hearts.set_health(hearts, maximum)
+
+
+func set_aim(label: String) -> void:
+	$Aim.text = label
+	$Aim.visible = not label.is_empty()
+
+
+func set_coins(amount: int) -> void:
+	player.inventory.coins = amount
+	_update_display()
+
+
+func set_hammer(key: String) -> void:
+	for hammer in TrailShop.CATALOG:
+		if hammer.id == key:
+			$MarginContainer/VBoxContainer/Equipped.text = hammer.display_name
+			break

@@ -2,6 +2,7 @@ extends SubViewport
 
 const MAP := preload("res://scenes/world/village_map.tscn")
 const CONSTRUCTION := preload("res://scenes/building/construction_controller.tscn")
+const Encounters := preload("res://scenes/server/slime_encounters.gd")
 const AVATAR := preload("res://scenes/player/player.tscn")
 
 var map: Node2D
@@ -12,6 +13,15 @@ var interaction_range: float
 var avatar_radius: float
 var resources: Dictionary[String, Collectable] = {}
 var bounds: Rect2
+var encounters := Encounters.new()
+var shops: Dictionary[String, TrailShop] = {}
+var shoppers: Dictionary[int, TrailShop] = {}
+var epochs: Dictionary[int, int] = {}
+var health: Dictionary[int, int] = {}
+var next_swing: Dictionary[int, int] = {}
+var max_hearts: int
+var hammer_reach: float
+var swing_cooldown: float
 
 
 func _ready() -> void:
@@ -30,12 +40,18 @@ func _ready() -> void:
 	var avatar := AVATAR.instantiate() as Player
 	construction_range = avatar.construction_range
 	interaction_range = avatar.interaction_range
+	max_hearts = avatar.max_hearts
+	hammer_reach = avatar.hammer_reach
+	swing_cooldown = avatar.swing_cooldown
 	var body_shape := avatar.get_node("CollisionShape2D") as CollisionShape2D
 	avatar_radius = (body_shape.shape as CircleShape2D).radius
 	avatar.free()
 	var area := construction.ground_layer.get_used_rect()
 	var size := Vector2(construction.ground_layer.tile_set.tile_size)
 	bounds = Rect2(Vector2(area.position) * size, Vector2(area.size) * size)
+	for shop: TrailShop in map.get_node("Shops").get_children():
+		shops[str(shop.name)] = shop
+	encounters.setup(map, construction, resources)
 
 
 func restore(data: Dictionary) -> void:
@@ -54,6 +70,7 @@ func apply_resource(key: String, remaining: int) -> void:
 	resource.quantity = remaining
 	if remaining <= 0:
 		resources.erase(key)
+		encounters.refresh_cell(construction.world_to_cell(resource.global_position))
 		resource.collision_layer = 0
 		resource.queue_free()
 
@@ -81,3 +98,48 @@ func can_collect(resource: Collectable, position: Vector2) -> bool:
 	var shape := resource.get_node("CollisionShape2D") as CollisionShape2D
 	var circle := shape.shape as CircleShape2D
 	return position.distance_to(shape.global_position) <= interaction_range + circle.radius
+
+func target_for(kind: String, cell: Vector2i, key: String, players: Dictionary, origin: Vector2) -> ActionTarget:
+	match kind:
+		"collect":
+			var resource := resources.get(key) as Collectable
+			if resource != null and resource.quantity > 0:
+				return ActionTarget.collectable(resource, key, interaction_range)
+		"dismantle":
+			if construction.player_built.has(cell):
+				return ActionTarget.block(construction, cell, construction_range)
+		"slime":
+			var slime := encounters.slimes.get(key) as TrailSlime
+			if slime != null and slime.active():
+				return ActionTarget.new(kind, key, slime.global_position, hammer_reach)
+		"shop":
+			var shop := shops.get(key) as TrailShop
+			if shop != null:
+				return shop.doorway(origin)
+		"friend":
+			if key.is_valid_int() and players.has(key.to_int()):
+				return ActionTarget.new(kind, key, players[key.to_int()][0], hammer_reach)
+	return null
+
+
+func visible_players(players: Dictionary) -> Dictionary:
+	if shoppers.is_empty():
+		return players
+	var active := players.duplicate()
+	for peer: int in shoppers:
+		active.erase(peer)
+	return active
+
+
+func free_exit(shop: TrailShop, active: Dictionary) -> Variant:
+	for point in shop.exit_points():
+		if encounters.is_free(point, active):
+			return point
+	# Older worlds may already have construction on the marked exit tiles.
+	var center := construction.world_to_cell(shop.global_position)
+	for row in range(1, 5):
+		for column in [0, -1, 1, -2, 2, -3, 3]:
+			var point := construction.cell_to_world(center + Vector2i(column, row))
+			if encounters.is_free(point, active):
+				return point
+	return null

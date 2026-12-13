@@ -33,6 +33,7 @@ enum StartMode {
 signal visibility_switched(shown: bool)
 
 var _shown: bool = false
+var _suppressed := false
 
 
 
@@ -58,7 +59,7 @@ func _decide_initial_visibility() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if not follow_input_method:
+	if not follow_input_method or _suppressed:
 		return
 
 	# A real finger on the glass shows the controls. The project does not
@@ -74,7 +75,7 @@ func _set_shown(value: bool) -> void:
 	if value == _shown:
 		return
 	_shown = value
-	visible = value
+	visible = value and not _suppressed
 	visibility_switched.emit(value)
 
 
@@ -83,3 +84,8 @@ func is_showing() -> bool:
 	return _shown
 
 
+
+
+func suppress(value: bool) -> void:
+	_suppressed = value
+	visible = _shown and not value

@@ -5,7 +5,7 @@ extends StaticBody2D
 ## tree or a rock.
 ##
 ## Collecting is always on purpose: the player walks up to it and presses
-## Interact (E on a keyboard, the "Pak" button on a tablet). Every press
+## Interact (E on a keyboard, the "Actie" button on a tablet). Every press
 ## gives some material and makes the object shake. When nothing is left,
 ## the object disappears.
 ##

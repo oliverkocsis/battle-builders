@@ -141,6 +141,7 @@ func _initialize() -> void:
 	var tree_wood: int = collect_tree.quantity
 	# Stand right next to the tree for a while without pressing anything.
 	player.global_position = collect_tree.global_position + Vector2(0, 30)
+	player.facing = Vector2.UP
 	player.velocity = Vector2.ZERO
 	for i in 30:
 		await physics_frame
@@ -323,7 +324,7 @@ func _check_backpack_recovery(wood: ResourceType, stone: ResourceType) -> void:
 		after_reload.inventory.get_quantity(wood) == 2 and after_reload.pending.is_empty())
 
 
-## BB-012 to BB-015: Bouw chooses, the square in front, Zet builds, Pak takes down.
+## BB-012 to BB-015: Bouw chooses, the square in front, Zet builds, Actie takes down.
 func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) -> void:
 	var construction: ConstructionController = game.get_node("ConstructionController")
 	var panel: BuildingPanel = game.get_node("BuildingPanel")
@@ -360,7 +361,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	check("the map has protected zones (%d)" % zones.size(), zones.size() >= 2)
 
 	print("\n--- building: Bouw opens the list ---")
-	check("Bouw is Q, Zet is F, Pak is E",
+	check("Bouw is Q, Zet is F, Actie is E",
 		KeyHelp.key_name("choose_building") == "Q" and KeyHelp.key_name("place_building") == "F"
 			and KeyHelp.key_name("interact") == "E")
 	check("nothing is chosen at the start", construction.selected_building == null)
@@ -492,7 +493,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	check("you can't build on a tree",
 		construction.check_build(wooden_wall, tree_cell) == Check.IN_THE_WAY)
 
-	print("\n--- building: walls block, Pak takes down ---")
+	print("\n--- building: walls block, Actie takes down ---")
 	await _place_player(player, construction.cell_to_world(home), Vector2.RIGHT)
 	await _drive(player, Vector2.RIGHT, 60)
 	var wall_left_edge := construction.cell_to_world(cell).x - 16.0
@@ -505,7 +506,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		construction.highlight.visible and construction.highlight.is_dismantling
 			and construction.highlight.is_valid)
 	await _press("interact")
-	check("Pak takes the wall down", layer.get_cell_source_id(cell) == -1)
+	check("Actie takes the wall down", layer.get_cell_source_id(cell) == -1)
 	check("all 2 wood came back (5)", inventory.get_quantity(wood) == 5)
 	check("and the screen says so ('%s')" % hud.message_label.text, hud.message_label.text == "+2 Hout")
 	await _drive(player, Vector2.RIGHT, 40)
@@ -516,8 +517,13 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	construction.try_build(wooden_wall, cell)
 	inventory.clear()
 	inventory.add_items(stone, 99 * 24)
+	# The contextual target is published in physics, not on render frames.
+	await physics_frame
+	await physics_frame
+	check("Actie previews the new wall before pressing",
+		player.aimed_action != null and player.aimed_action.kind == "dismantle")
 	await _press("interact")
-	check("with a full backpack Pak can't take a wall down",
+	check("with a full backpack Actie can't take a wall down",
 		layer.get_cell_source_id(cell) != -1 and hud.message_label.text == "Je rugzak is vol!")
 	inventory.clear()
 	await _press("interact")
@@ -529,13 +535,13 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 		construction.check_dismantle(editor_wall) == Check.NOT_YOURS)
 	layer.erase_cell(editor_wall)
 
-	print("\n--- building: Pak still collects ---")
+	print("\n--- building: Actie still collects ---")
 	var near_tree: Collectable = _find_object(map, "Tree")
 	var tree_left := near_tree.quantity
 	await _place_player(player, near_tree.global_position + Vector2(0, 30), Vector2.UP)
 	construction.select_building(wooden_wall)
 	await _press("interact")
-	check("with a block chosen, Pak still collects from a tree",
+	check("with a block chosen, Actie still collects from a tree",
 		near_tree.quantity == tree_left - 1)
 
 	print("\n--- building: you can never trap yourself ---")
@@ -555,11 +561,12 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 	for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		await _drive(player, direction, 30)
 	check("the player is shut in", player.global_position.distance_to(inside) < 16.0)
-	# Face each side in turn and press Pak, like a player would.
+	# Face each side in turn and press Actie, like a player would.
 	for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		player.facing = direction
+		await _next_frame()
 		await _press("interact")
-	check("facing a side and pressing Pak opens a way out (%d walls left)" % construction.player_built.size(),
+	check("facing a side and pressing Actie opens a way out (%d walls left)" % construction.player_built.size(),
 		construction.player_built.size() == 4)
 	for around in ring:
 		construction.try_dismantle(around)
@@ -627,7 +634,7 @@ func _check_building(game: Node, map: Node, player: Player, hud: ResourceHUD) ->
 
 	print("\n--- building: the tablet buttons ---")
 	var touch: TouchControls = game.get_node("TouchControls")
-	var expected := {"CollectButton": ["interact", "Pak"], "ChooseButton": ["choose_building", "Bouw"],
+	var expected := {"CollectButton": ["interact", "Actie"], "ChooseButton": ["choose_building", "Bouw"],
 		"PlaceButton": ["place_building", "Zet"]}
 	for button_name in expected:
 		var button: TouchScreenButton = touch.get_node("Buttons/" + button_name)

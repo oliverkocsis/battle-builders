@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://ckh3jxlmhbhf"]
+[gd_scene load_steps=12 format=3 uid="uid://ckh3jxlmhbhf"]
 
 [ext_resource type="Script" path="res://scenes/ui/resource_hud.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://dh454safy25ec" path="res://assets/ui/icon_wood.png" id="2_icon_wood"]
@@ -8,6 +8,8 @@
 [ext_resource type="Resource" uid="uid://bq5m27u33dmau" path="res://data/resource_wood.tres" id="6_wood"]
 [ext_resource type="Resource" uid="uid://d1dmbwbqkjnxs" path="res://data/resource_stone.tres" id="7_stone"]
 [ext_resource type="Resource" uid="uid://7rq2i0kfr0mfcs" path="res://data/resource_soil.tres" id="8_soil"]
+
+[ext_resource type="Script" path="res://scenes/ui/heart_meter.gd" id="9_hearts"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_count"]
 font_size = 24
@@ -37,6 +39,12 @@ theme_override_constants/margin_top = 16
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
+
+[node name="Hearts" type="Control" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(170, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("9_hearts")
 
 [node name="WoodRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -114,6 +122,14 @@ layout_mode = 2
 text = "0"
 label_settings = SubResource("LabelSettings_count")
 
+[node name="Equipped" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.20, 0.13, 0.21, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+mouse_filter = 2
+
 [node name="MessageLabel" type="Label" parent="."]
 anchors_preset = 5
 anchor_left = 0.5
@@ -131,3 +147,22 @@ vertical_alignment = 1
 
 [node name="MessageTimer" type="Timer" parent="."]
 one_shot = true
+
+
+[node name="Aim" type="Label" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -195.0
+offset_top = -89.0
+offset_right = 195.0
+offset_bottom = -46.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.20, 0.13, 0.21, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 27
+horizontal_alignment = 1
+vertical_alignment = 1

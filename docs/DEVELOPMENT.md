@@ -9,7 +9,7 @@
 | Renderer | Compatibility (required for WebGL 2 in tablet browsers) |
 | Map implementation | `TileMapLayer` and `TileSet` |
 | Character movement | `CharacterBody2D` |
-| Hit/interaction detection | `Area2D` and collision shapes |
+| Hit/interaction detection | `Area2D`, collision shapes, facing and line-of-sight queries |
 | User interface | Control nodes and containers |
 | Touch interface | Godot `TouchScreenButton` and an on-screen virtual joystick |
 | Data definitions | Custom Godot `Resource` files under `data/` |
@@ -27,8 +27,8 @@ Use one Godot version throughout development; do not upgrade automatically when 
 - **Data-driven values.** Gameplay statistics live in `@export` variables or `.tres` Resource files under `data/`, not hardcoded in scripts, so the designers can change them in the Inspector.
 - **Named input actions.** All controls go through Godot's `InputMap`; touch buttons and keyboard keys press the same named actions, so gameplay code never checks which input device is active.
 - **Separation of responsibilities.** The player controller does not manage construction costs, saves, or progression directly; systems communicate through direct calls and Godot signals.
-- **The relay owns shared worlds.** The server starts a headless map for each occupied world. It admits players, validates construction and collection, writes shared changes before acknowledging them, and sends snapshots and updates only to members of the selected world.
-- **The client drives movement and inventory.** Movement is forwarded by the relay. The browser validates material costs and inventory space, then updates its backpack when the server confirms the world change. The server validates world geometry, range, and availability using reported player positions. A modified client can bypass its own inventory checks. A private browser ticket lets the client recover its last committed action receipt after reconnecting.
+- **The relay owns shared worlds.** The server starts a headless map for each occupied world. It admits players, validates world actions, simulates shared slime encounters and player health, and routes updates to the selected world. Shared world edits and private coin/gear transactions are saved before acknowledgement.
+- **The client drives movement and inventory.** Movement is forwarded by the relay. The browser validates material costs and inventory space, then updates its backpack when the server confirms the world change. The server validates world geometry, range, and availability using reported player positions. A modified client can bypass its own inventory checks. The private browser ticket recovers the last committed material action receipt and identifies the world’s private coin and hammer record. The preview and submission refer to the same target; the relay rejects a stale target without selecting a replacement.
 - **Tiles over scenes for simple construction.** Walls and floors are tiles on a `ConstructionLayer`, not individual scene instances, so the world can hold thousands of built tiles without becoming slow. Interactive objects (chests, future machines) get their own scenes.
 - Avoid premature abstraction, generic frameworks and unused systems — build only what the current change request needs.
 
@@ -41,19 +41,22 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Collectables | Trees, rocks — anything the player can gather from | `scenes/world/collectable.gd` |
 | Inventory | Stacking storage, add/remove, overflow handling | part of the player scene |
 | Backpack recovery | Web material balances and interrupted-action recovery per world and browser profile | `systems/network/backpack_save.gd` |
-| Resource HUD | Displays inventory via the `inventory_changed` signal | `scenes/ui/resource_hud.tscn` |
+| Resource HUD | Materials, hearts, coins, equipped hammer and contextual action feedback | `scenes/ui/resource_hud.tscn` |
+| Contextual action | Directional selection with reach and line-of-sight checks | `scenes/adventure/action_target.gd` |
+| Slime encounters | Per-world targeting, editable slime phases, jump and obstacle-aware grid routing | `scenes/server/slime_encounters.gd`, `scenes/adventure/slime.tscn` |
+| Hammer Trail progression | Personal pickups, durable balance and gear, and private doorway shops | `scenes/server/trail_progress.gd`, `scenes/adventure/trail_shop.tscn`, `scenes/ui/hammer_shop.tscn` |
 | Construction definitions | What can be built (id, display name, icon, cost, tile) | `data/building_*.tres` |
 | Construction layer | Tile-based placement/removal, collision via tileset | `ConstructionLayer` in the map scene, `data/construction_tileset.tres` |
 | Construction controller | Validates and applies placement/removal rules | `ConstructionController` node in `scenes/main/game.tscn` |
 | Building panel / key help | On-screen block list and the keyboard key-help card | `scenes/ui/` |
-| Touch controls | On-screen joystick and action buttons (Pak/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
+| Touch controls | On-screen joystick and action buttons (Actie/Bouw/Zet) | `scenes/ui/touch_controls.tscn` |
 | Multiplayer lobby | Create, join by code or link, continue, and reconnect | `scenes/main/lobby.gd` |
 | Main menu and session HUD | Editable menu and theme, formatted code and clipboard feedback, and return to menu | `scenes/main/lobby.tscn`, `scenes/main/lobby_theme.tres`, `scenes/main/lobby.gd` |
 | Multiplayer protocol | Room admission, snapshots, roster, movement, and shared actions | `systems/network/multiplayer_relay.gd` |
 | Multiplayer server | Validates shared actions, routes updates within a room, and saves each shared world | `scenes/server/relay_server.gd`, `scenes/server/game_sessions.gd`, `scenes/server/game_world.gd` |
 | Player avatar spawning | Spawns and updates room members by peer ID | `scenes/main/game.gd` |
 
-Planned systems include session permissions, combat, enemy AI, the boss, economy, broader personal saves and progression, crafting, machines, vehicles, and audio. See the [backlog](backlog/).
+Planned systems include session permissions, the boss, broader personal saves, crafting, machines, vehicles, and wider sound coverage. See the [backlog](backlog/).
 
 ## Data Models
 
@@ -63,6 +66,7 @@ Custom Godot `Resource` definitions under `data/` make content visually editable
 |---|---|
 | Resource (material) definition | `id`, `display_name`, `icon`, `stack_limit` |
 | Building definition | `id`, `display_name`, `icon`, `cost_material`, `cost_amount`, `tile_atlas_coords` |
+| Hammer definition | `id`, `display_name`, `price`, `damage`, `head_color` |
 
 Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefinition`, `RegionDefinition`, `VehicleDefinition`, `MachineDefinition` — introduced with their respective backlog items.
 
@@ -70,7 +74,9 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 **Multiplayer relay.** The Web build connects to `wss://relay.battlebuilders.nl`. nginx terminates TLS and forwards to `127.0.0.1:9000` on the always-on `bb-relay` VM in GCP project `battle-builders-3669`, zone `us-central1-a`. `deploy/deploy_relay.sh` imports the runtime assets and installs the systemd service. The Web export includes the shared RPC script and excludes the headless server scripts.
 
-**World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, and a bounded set of recent action receipts. Backpacks and accounts are outside this storage. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
+**World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, a bounded set of recent material action receipts, and private coin pickups, balance, ownership and equipped gear per browser ticket. Material balances remain browser-local. Older saves without a progress record start with zero coins and the wooden hammer. Encounter state, current health and shop presence are temporary, not saved. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
+
+**Private shops.** The relay keeps shoppers in the room but excludes their avatars from the shared roster, movement, collision checks and slime targeting. Entering and leaving shops (and respawning at the village) advance a movement generation so older movement packets do not undo the transition.
 
 **Backpack storage.** The Web client records at most one pending material action alongside each world's saved balance. After confirmation it writes the new balance and clears the pending action together. If the page closes before confirmation, the next join can settle the action using the relay's retained receipt. Web Locks serialize same-world access across tabs where supported. The local balance is unsigned and unencrypted; it is a progress save for trusted play, not a server-enforced balance or an anti-cheat control.
 
@@ -86,7 +92,7 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 ## Testing and Validation
 
-A headless smoke test (`tests/smoke_test.gd`) checks that the player moves, that solid tiles and trees block movement, that the camera follows, that the input actions exist, that the inventory stacks and pays out materials correctly, that collecting only happens when Interact is pressed, and that building follows every rule — range, cost, protected spawn, no walls on trees or players, walls block movement, taking down refunds, and a player walled in can always get out.
+A headless smoke test (`tests/smoke_test.gd`) checks that the player moves, that solid tiles and trees block movement, that the camera follows, that the input actions exist, that the inventory stacks and pays out materials correctly, that collecting only happens when Actie is pressed, and that building follows every rule — range, cost, protected spawn, no walls on trees or players, walls block movement, taking down refunds, and a player walled in can always get out.
 
 ```sh
 godot --headless --path . --script tests/smoke_test.gd
@@ -100,7 +106,7 @@ A second headless test (`tests/multiplayer_relay_test.gd`) checks the relay mech
 godot --headless --path . --script tests/multiplayer_relay_test.gd
 ```
 
-The account-free multiplayer integration test starts the same relay entry point used in production and connects separate WebSocket clients on localhost. It covers separate rooms, codes and invites, capacity, movement routing, late joins, concurrent collection, creator departure, reconnect receipts, persistence through a relay restart, expiration, and failed-code throttling.
+The account-free multiplayer integration test starts the same relay entry point used in production and connects separate WebSocket clients on localhost. It covers separate rooms, codes and invites, capacity, movement routing, late joins, concurrent collection, creator departure, reconnect receipts, persistence through a relay restart, expiration, failed-code throttling, and Hammer Trail encounters, wall routing, shared hits, private rewards, shopping, and coin/gear recovery.
 
 ```sh
 godot --headless --path . --script tests/account_free_games_test.gd

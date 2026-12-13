@@ -14,7 +14,7 @@ extends Node2D
 ##      when you can't.
 ##   4. Press Zet (F) to put it down. The materials come out of your
 ##      backpack.
-##   5. To take a block down, face it and press Pak (E), the same button
+##   5. To take a block down, face it and press Actie (E), the same button
 ##      that collects from trees. You get all the materials back.
 ##
 ## Walls and floors are tiles on the map's ConstructionLayer, not separate
@@ -125,7 +125,7 @@ func _ready() -> void:
 
 ## Keeps the square in front of the player up to date.
 ##
-## - A block you built is right in front: an orange square, because Pak
+## - A block you built is right in front: an orange square, because Actie
 ##   will take it down.
 ## - Something is chosen with Bouw: a see-through block, green if Zet can
 ##   put it there and red with a cross if not.
@@ -134,7 +134,8 @@ func _process(_delta: float) -> void:
 	# In an online session this runs before game.gd has wired up player —
 	# that only happens once this client's own avatar spawns, which waits
 	# for the relay connection to actually complete.
-	if player == null:
+	if player == null or player.in_shop:
+		highlight.hide()
 		return
 
 	# Walking up or down closes the Bouw list, with the keyboard or with the
@@ -145,7 +146,7 @@ func _process(_delta: float) -> void:
 	target_cell = get_cell_in_front_of_player()
 	highlight.global_position = cell_to_world(target_cell)
 
-	if player_built.has(target_cell):
+	if player.aimed_action != null and player.aimed_action.kind == "dismantle":
 		highlight.visible = true
 		highlight.is_dismantling = true
 		highlight.is_valid = check_dismantle(target_cell) == Check.OK
@@ -160,6 +161,8 @@ func _process(_delta: float) -> void:
 # -------------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player == null or player.in_shop:
+		return
 	if event.is_action_pressed("choose_building"):
 		if is_choosing:
 			close_chooser()
@@ -268,20 +271,6 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 ## Zet: puts the chosen building on the tile in front of the player.
 func place_in_front() -> bool:
 	return try_build(selected_building, get_cell_in_front_of_player())
-
-
-## True if a block the player built is right in front of them.
-func has_own_block_in_front() -> bool:
-	return player_built.has(get_cell_in_front_of_player())
-
-
-## Pak, on a block you built: takes it down. Returns false when there is
-## no such block in front, so the player collects from a tree instead.
-func take_down_in_front() -> bool:
-	if not has_own_block_in_front():
-		return false
-	try_dismantle(get_cell_in_front_of_player())
-	return true
 
 
 ## Validate locally for immediate feedback. An online world waits for the relay

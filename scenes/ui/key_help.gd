@@ -2,7 +2,7 @@ class_name KeyHelp
 extends CanvasLayer
 
 ## A small card at the bottom right that shows which key does what:
-## "W A S D  Lopen", "E  Pak", and so on.
+## "W A S D  Lopen", "E  Actie", and so on.
 ##
 ## It is only shown when the touch controls are hidden, so on a tablet it
 ## never gets in the way of the buttons.
@@ -17,7 +17,7 @@ extends CanvasLayer
 @export var rows: Dictionary[String, String] = {
 	"Lopen": "move_up,move_left,move_down,move_right",
 	"Rennen": "sprint",
-	"Pak": "interact",
+	"Actie": "interact",
 	"Bouw": "choose_building",
 	"Zet": "place_building",
 }

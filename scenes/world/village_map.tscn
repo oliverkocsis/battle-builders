@@ -1,10 +1,14 @@
-[gd_scene load_steps=6 format=3 uid="uid://bbvillagemap"]
+[gd_scene load_steps=7 format=3 uid="uid://bbvillagemap"]
 
 [ext_resource type="TileSet" uid="uid://bbterraintileset" path="res://data/terrain_tileset.tres" id="1_tileset"]
 [ext_resource type="PackedScene" uid="uid://bbtreescene" path="res://scenes/world/tree.tscn" id="2_tree"]
 [ext_resource type="PackedScene" uid="uid://bbrockscene" path="res://scenes/world/rock.tscn" id="3_rock"]
 [ext_resource type="TileSet" uid="uid://bbconstructiontileset" path="res://data/construction_tileset.tres" id="4_construction"]
 [ext_resource type="Script" path="res://scenes/world/protected_zone.gd" id="5_zone"]
+
+[ext_resource type="PackedScene" path="res://scenes/adventure/slime.tscn" id="5_slime"]
+
+[ext_resource type="PackedScene" path="res://scenes/adventure/trail_shop.tscn" id="6_shop"]
 
 [node name="VillageMap" type="Node2D"]
 
@@ -410,6 +414,12 @@ position = Vector2(2064, 1008)
 [node name="Rock129" parent="Objects" instance=ExtResource("3_rock")]
 position = Vector2(1840, 1392)
 
+[node name="VillageOak" parent="Objects" instance=ExtResource("2_tree")]
+position = Vector2(1232, 1040)
+
+[node name="TrailTree" parent="Objects" instance=ExtResource("2_tree")]
+position = Vector2(1328, 1104)
+
 [node name="PlayerSpawn" type="Marker2D" parent="."]
 position = Vector2(1168, 1072)
 
@@ -423,3 +433,42 @@ script = ExtResource("5_zone")
 position = Vector2(1152, 1680)
 script = ExtResource("5_zone")
 size_in_tiles = Vector2i(4, 3)
+
+[node name="Slimes" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Slime1" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1264, 1136)
+
+[node name="Slime2" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1072, 944)
+
+[node name="Slime3" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1424, 1072)
+
+[node name="Slime4" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(880, 880)
+
+[node name="Slime5" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1552, 912)
+
+[node name="Slime6" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1232, 1296)
+
+[node name="Slime7" parent="Slimes" instance=ExtResource("5_slime")]
+position = Vector2(1712, 976)
+
+
+[node name="Shops" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="VillageShop" parent="Shops" instance=ExtResource("6_shop")]
+position = Vector2(1072, 1040)
+
+[node name="ForestShop" parent="Shops" instance=ExtResource("6_shop")]
+position = Vector2(720, 912)
+shop_name = "Boswinkel"
+
+[node name="RockShop" parent="Shops" instance=ExtResource("6_shop")]
+position = Vector2(1456, 912)
+shop_name = "Rotswinkel"

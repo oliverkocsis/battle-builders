@@ -26,6 +26,9 @@ extends Node2D
 		tile_size = value
 		queue_redraw()
 
+## Broad world protection can be shown when building; shop doors just use the tile preview.
+@export var show_build_overlay := true
+
 ## The colour of the square.
 @export var zone_color: Color = Color(0.9, 0.2, 0.2, 0.25):
 	set(value):
@@ -53,6 +56,8 @@ func contains_point(world_position: Vector2) -> bool:
 
 
 func _draw() -> void:
+	if not Engine.is_editor_hint() and not show_build_overlay:
+		return
 	var size := Vector2(size_in_tiles * tile_size)
 	var rect := Rect2(-size / 2.0, size)
 	draw_rect(rect, zone_color, true)

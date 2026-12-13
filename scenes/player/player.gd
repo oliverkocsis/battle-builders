@@ -3,12 +3,7 @@ extends CharacterBody2D
 
 ## The player character.
 ##
-## Reads movement from the InputMap actions (move_up, move_down, move_left,
-## move_right and sprint), moves the body, and picks the matching animation.
-## Pressing the interact action ("Pak") collects from the nearest tree or
-## rock, or takes down a block the player built if one is right in front.
-## Every value a designer might want to tune is exported, so it can be changed
-## in the Inspector while the game is running.
+## Reads movement and contextual action from the InputMap.
 
 ## How fast the player walks, in pixels per second.
 @export var movement_speed: float = 150.0
@@ -29,13 +24,17 @@ extends CharacterBody2D
 ## Measured from the player to the middle of the tile.
 @export var construction_range: float = 96.0
 
-## Lets Pak take down blocks the player built. Set in game.tscn. Optional:
-## without it the player only collects.
-@export var construction: ConstructionController
+@export_range(1, 20) var max_hearts := 6
+@export var hammer_reach := 66.0
+@export var swing_cooldown := 0.46
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+var game: Node
+var in_shop := false
+var aimed_action: ActionTarget
+var construction: ConstructionController
+
 @onready var interaction_area: Area2D = $InteractionArea
-@onready var interaction_shape: CollisionShape2D = $InteractionArea/CollisionShape2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var camera: Camera2D = $Camera2D
 
 ## Emitted when the player collects some material.
@@ -58,15 +57,8 @@ var facing: Vector2 = Vector2.DOWN
 
 
 func _ready() -> void:
-	# The Inspector value decides the size of the circle that finds trees
-	# and rocks, so changing interaction_range really changes the reach.
-	var circle := interaction_shape.shape as CircleShape2D
-	if circle:
-		circle.radius = interaction_range
-	# Keep this on. Trees and rocks never move, and Godot only checks a
-	# non-moving object against an area if that area is "monitorable".
-	# Turning it off makes the player unable to find anything to collect.
-	interaction_area.monitorable = true
+	var shape: CircleShape2D = $InteractionArea/CollisionShape2D.shape
+	shape.radius = interaction_range
 	# In a shared session there is one avatar per connected player, but only
 	# this client's own avatar (its multiplayer authority) should claim the
 	# camera — otherwise whichever avatar's camera entered the tree first
@@ -82,11 +74,12 @@ func _physics_process(delta: float) -> void:
 	# Every connected client sees every avatar, but only the one matching
 	# its own peer id reads input and moves itself — everyone else's
 	# position and facing arrive through the room relay, and are animated here.
-	if is_multiplayer_authority():
+	if is_multiplayer_authority() and not in_shop:
+		# Use what was shown before this press, never silently switch targets.
+		if Input.is_action_just_pressed("interact") and not construction.is_choosing:
+			game.use_action(aimed_action)
 		_move(delta)
-		_update_interaction_target()
-		if Input.is_action_just_pressed("interact"):
-			interact()
+		game.update_aim()
 	else:
 		_update_animation(velocity)
 
@@ -110,21 +103,13 @@ func _move(delta: float) -> void:
 	_update_animation(direction)
 
 
-## Pak: takes down a block you built if one is right in front, otherwise
-## collects from whatever tree or rock is highlighted. Collecting is shared
-## online, where the relay decides whether anything is left.
-func interact() -> void:
-	if construction and construction.take_down_in_front():
-		return
-	if interaction_target == null:
-		return
-	if not inventory.has_room_for(interaction_target.resource_type):
-		inventory_full.emit(interaction_target.resource_type)
+func collect(target: Collectable) -> void:
+	if not inventory.can_fit(target.resource_type, mini(target.quantity, target.amount_per_collect)):
+		inventory_full.emit(target.resource_type)
 		return
 
-	var target := interaction_target
-	if construction and construction.session_game != null:
-		construction.session_game.request_collection(target)
+	if construction.session_game != null:
+		game.request_collection(target)
 		return
 	target.collected.connect(_on_target_collected.bind(target), CONNECT_ONE_SHOT)
 	target.collect_blocked.connect(_on_target_collect_blocked.bind(target), CONNECT_ONE_SHOT)
@@ -150,37 +135,14 @@ func _on_target_collect_blocked(material: ResourceType, target: Collectable) -> 
 	inventory_full.emit(material)
 
 
-## Finds the closest collectable within reach and highlights it. A block
-## you built right in front comes first, so then no tree lights up.
-func _update_interaction_target() -> void:
-	if construction and construction.has_own_block_in_front():
-		_clear_interaction_target()
-		return
-	var closest: Collectable = null
-	var closest_distance := INF
-	for body in interaction_area.get_overlapping_bodies():
-		var collectable := body as Collectable
-		if collectable == null or collectable.is_queued_for_deletion():
-			continue
-		var distance := global_position.distance_to(collectable.global_position)
-		if distance < closest_distance:
-			closest = collectable
-			closest_distance = distance
-
-	if closest == interaction_target:
+func highlight_collectable(target: Collectable) -> void:
+	if target == interaction_target:
 		return
 	if is_instance_valid(interaction_target):
 		interaction_target.set_highlighted(false)
-	interaction_target = closest
-	if interaction_target:
-		interaction_target.set_highlighted(true)
-
-
-## Stops highlighting a tree or rock.
-func _clear_interaction_target() -> void:
-	if is_instance_valid(interaction_target):
-		interaction_target.set_highlighted(false)
-	interaction_target = null
+	interaction_target = target
+	if target != null:
+		target.set_highlighted(true)
 
 
 ## Which of the four directions the player is facing: left, right, up or

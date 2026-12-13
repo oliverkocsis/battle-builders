@@ -30,28 +30,35 @@ Choose **Nieuw spel starten** to create a world or **Meedoen met een code** to
 join one. While playing, select the code in the top-right corner to copy your
 invite link, or select the home icon beside it to return to the menu. Up to four
 players can play in a world. Choose **Laatste spel hervatten** to return on the
-same browser. Returning to the same world restores your backpack in that browser
-profile. The invite works elsewhere, but does not carry your materials. Shared
+same browser. Returning to the same world restores your backpack, coins, and hammers in that
+browser profile. The invite works elsewhere, but does not carry your progress. Shared
 worlds expire after 30 days with nobody connected.
 
 Right now you can walk around the village, the forest, the rocky area and the
-boss clearing, collect wood and stone, and build with them. No mouse needed:
-the keyboard on a computer, the joystick and buttons on a tablet.
+boss clearing, collect wood and stone, and build with them. Chase off slimes to
+earn coins for better hammers. Use the keyboard on a computer or the joystick
+and buttons on a tablet.
 
 | | Keyboard | Tablet |
 | --- | --- | --- |
 | Walk | W A S D or arrow keys | Joystick, bottom left |
-| **Pak** — collect from a tree or rock, or take down a block you built | E | Pak, bottom right |
+| **Actie** — act on the highlighted target | E | Actie, bottom right |
 | **Bouw** — open the list of things to build | Q, then A / D to pick, Q to close | Bouw, then tap a card |
 | **Zet** — put the chosen block on the tile in front of you | F | Zet, bottom right |
 
-Walk up to a tree or rock — it lights up — and press **Pak**. To build, press
+Face a tree, rock, coin, slime, or shop door and check the **Actie** prompt
+before pressing. To build, press
 **Bouw**: a list opens at the top of the screen. Pick a block with A and D (or
 the arrow keys), or tap it on a tablet, and close the list with **Bouw**. Walk
 to the spot and turn to face it: the tile in front of you lights up, green if you can
 build there and red with a cross if you can't. Press **Zet**. To take a block
-down again, face it and press **Pak**; you get all the materials back. You
-can't build on the village spawn point or at the entrance to the boss clearing.
+down again, face it and press **Actie**; you get all the materials back. You
+can't build on the village spawn, the boss clearing entrance, or shop exits.
+
+Idle slimes are harmless until you hit them. When **SPRONG!** appears, move
+out of the landing circle or put a wall in the way. Pick up the coins after
+chasing a slime off. Three encounters pay for the stone hammer at any shop.
+Open one by facing its door and pressing **Actie**.
 
 On a computer, a card at the bottom right shows which key does what. The
 game's text is in Dutch.
@@ -108,7 +115,7 @@ see them on a computer, select the `TouchControls` node in `game.tscn` and set
 A headless smoke test checks that the player moves, that solid tiles and trees
 block movement, that the camera follows, that the input actions exist, that the
 backpack stacks and pays out materials correctly, that collecting only
-happens when Interact is pressed, and that building follows every rule —
+happens when Actie is pressed, and that building follows every rule —
 range, cost, protected spawn, no walls on trees or players, walls block
 movement, taking down refunds, and a player walled in can always get out:
 
