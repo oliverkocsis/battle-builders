@@ -1,7 +1,13 @@
-[gd_scene load_steps=17 format=3 uid="uid://bbplayerscene"]
+[gd_scene load_steps=19 format=3 uid="uid://bbplayerscene"]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="0_script"]
 [ext_resource type="Texture2D" uid="uid://c43brrgbds0v5" path="res://assets/characters/player.png" id="1_player"]
+
+[ext_resource type="Shader" path="res://scenes/player/shirt_palette.gdshader" id="2_shirt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shirt"]
+resource_local_to_scene = true
+shader = ExtResource("2_shirt")
 
 [sub_resource type="AtlasTexture" id="Atlas_down_0"]
 atlas = ExtResource("1_player")
@@ -141,10 +147,25 @@ script = ExtResource("0_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
+material = SubResource("ShaderMaterial_shirt")
 position = Vector2(0, -10)
 sprite_frames = SubResource("SpriteFrames_player")
 animation = &"idle_down"
 autoplay = "idle_down"
+
+[node name="Nickname" type="Label" parent="."]
+z_index = 1
+offset_left = -170.0
+offset_top = -44.0
+offset_right = 170.0
+offset_bottom = -24.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.89, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.1, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
+text = "Speler"
+horizontal_alignment = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_player")

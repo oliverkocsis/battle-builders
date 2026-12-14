@@ -43,15 +43,15 @@ func _set_browser_ticket(arguments: Array) -> void:
 		_send_join()
 
 
-func open_game(kind: String, invitation: String = "") -> void:
+func open_game(kind: String, invitation: String = "", appearance: Dictionary = {}) -> void:
 	var current := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
 	if current != null and current.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		_pending_join = [kind, invitation]
+		_pending_join = [kind, invitation, appearance]
 		_send_join()
 		_watch_join()
 		return
 	close_connection()
-	_pending_join = [kind, invitation]
+	_pending_join = [kind, invitation, appearance]
 	var peer := WebSocketMultiplayerPeer.new()
 	peer.inbound_buffer_size = 4 * 1024 * 1024
 	if peer.create_client(_relay_url()) != OK:
@@ -94,7 +94,10 @@ func _relay_url() -> String:
 
 func _send_join() -> void:
 	if _ticket_loaded == null and not _pending_join.is_empty():
-		admit.rpc_id(1, _pending_join[0], _pending_join[1], _browser_ticket)
+		if _pending_join[0] == "check":
+			admit.rpc_id(1, "check", _pending_join[1], _browser_ticket)
+		else:
+			admit.rpc_id(1, _pending_join[0], _pending_join[1], _browser_ticket, _pending_join[2])
 
 
 func _connection_failed() -> void:
@@ -129,9 +132,9 @@ static func format_code(code: String) -> String:
 
 
 @rpc("any_peer", "reliable")
-func admit(kind: String, invitation: String, ticket: String = "") -> void:
+func admit(kind: String, invitation: String, ticket: String = "", appearance: Dictionary = {}) -> void:
 	if host != null:
-		host.admit(multiplayer.get_remote_sender_id(), kind, invitation, ticket)
+		host.admit(multiplayer.get_remote_sender_id(), kind, invitation, ticket, appearance)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)

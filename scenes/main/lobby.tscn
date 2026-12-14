@@ -47,23 +47,33 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.05, 0.13, 0.10, 0.44)
 
-[node name="Center" type="CenterContainer" parent="Menu"]
+[node name="Scroll" type="ScrollContainer" parent="Menu"]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 12.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Center" type="CenterContainer" parent="Menu/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme = ExtResource("2")
 
-[node name="Panel" type="PanelContainer" parent="Menu/Center"]
+[node name="Panel" type="PanelContainer" parent="Menu/Scroll/Center"]
 layout_mode = 2
 
-[node name="Actions" type="VBoxContainer" parent="Menu/Center/Panel"]
+[node name="Actions" type="VBoxContainer" parent="Menu/Scroll/Center/Panel"]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Menu/Center/Panel/Actions"]
+[node name="Title" type="Label" parent="Menu/Scroll/Center/Panel/Actions"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.87, 0.58, 1)
 theme_override_colors/font_shadow_color = Color(0.07, 0.10, 0.06, 1)
@@ -73,48 +83,60 @@ theme_override_font_sizes/font_size = 44
 text = "Battle Builders"
 horizontal_alignment = 1
 
-[node name="Start" type="Button" parent="Menu/Center/Panel/Actions"]
+[node name="Nickname" type="LineEdit" parent="Menu/Scroll/Center/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+accessibility_name = "Bijnaam"
+alignment = 1
+
+[node name="Shirts" type="HBoxContainer" parent="Menu/Scroll/Center/Panel/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Start" type="Button" parent="Menu/Scroll/Center/Panel/Actions"]
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Nieuw spel starten"
 
-[node name="Join" type="Button" parent="Menu/Center/Panel/Actions"]
+[node name="Join" type="Button" parent="Menu/Scroll/Center/Panel/Actions"]
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 text = "Meedoen met een code"
 
-[node name="Continue" type="Button" parent="Menu/Center/Panel/Actions"]
+[node name="Continue" type="Button" parent="Menu/Scroll/Center/Panel/Actions"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 text = "Laatste spel hervatten"
 
-[node name="InviteConfirmation" type="Button" parent="Menu/Center/Panel/Actions"]
+[node name="InviteConfirmation" type="Button" parent="Menu/Scroll/Center/Panel/Actions"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 text = "Meedoen via uitnodiging"
 
-[node name="CodeForm" type="VBoxContainer" parent="Menu/Center/Panel/Actions"]
+[node name="CodeForm" type="VBoxContainer" parent="Menu/Scroll/Center/Panel/Actions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 9
 
-[node name="Prompt" type="Label" parent="Menu/Center/Panel/Actions/CodeForm"]
+[node name="Prompt" type="Label" parent="Menu/Scroll/Center/Panel/Actions/CodeForm"]
 layout_mode = 2
 text = "Vul de spelcode in"
 horizontal_alignment = 1
 
-[node name="Fields" type="HBoxContainer" parent="Menu/Center/Panel/Actions/CodeForm"]
+[node name="Fields" type="HBoxContainer" parent="Menu/Scroll/Center/Panel/Actions/CodeForm"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="CodeLeft" type="LineEdit" parent="Menu/Center/Panel/Actions/CodeForm/Fields"]
+[node name="CodeLeft" type="LineEdit" parent="Menu/Scroll/Center/Panel/Actions/CodeForm/Fields"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(114, 55)
 layout_mode = 2
@@ -124,11 +146,11 @@ theme_override_font_sizes/font_size = 30
 placeholder_text = "K7M"
 alignment = 1
 
-[node name="Hyphen" type="Label" parent="Menu/Center/Panel/Actions/CodeForm/Fields"]
+[node name="Hyphen" type="Label" parent="Menu/Scroll/Center/Panel/Actions/CodeForm/Fields"]
 layout_mode = 2
 text = "–"
 
-[node name="CodeRight" type="LineEdit" parent="Menu/Center/Panel/Actions/CodeForm/Fields"]
+[node name="CodeRight" type="LineEdit" parent="Menu/Scroll/Center/Panel/Actions/CodeForm/Fields"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(114, 55)
 layout_mode = 2
@@ -138,24 +160,24 @@ theme_override_font_sizes/font_size = 30
 placeholder_text = "4TX"
 alignment = 1
 
-[node name="Actions" type="HBoxContainer" parent="Menu/Center/Panel/Actions/CodeForm"]
+[node name="Actions" type="HBoxContainer" parent="Menu/Scroll/Center/Panel/Actions/CodeForm"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Paste" type="Button" parent="Menu/Center/Panel/Actions/CodeForm/Actions"]
+[node name="Paste" type="Button" parent="Menu/Scroll/Center/Panel/Actions/CodeForm/Actions"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Code plakken"
 
-[node name="Submit" type="Button" parent="Menu/Center/Panel/Actions/CodeForm/Actions"]
+[node name="Submit" type="Button" parent="Menu/Scroll/Center/Panel/Actions/CodeForm/Actions"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
 text = "Meedoen"
 
-[node name="Status" type="Label" parent="Menu/Center/Panel/Actions"]
+[node name="Status" type="Label" parent="Menu/Scroll/Center/Panel/Actions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -217,14 +239,14 @@ unique_name_in_owner = true
 wait_time = 2.0
 one_shot = true
 
-[connection signal="pressed" from="Menu/Center/Panel/Actions/Start" to="." method="_start_game"]
-[connection signal="pressed" from="Menu/Center/Panel/Actions/Join" to="." method="_toggle_code_form"]
-[connection signal="pressed" from="Menu/Center/Panel/Actions/Continue" to="." method="_continue_game"]
-[connection signal="pressed" from="Menu/Center/Panel/Actions/InviteConfirmation" to="." method="_join_page_invite"]
-[connection signal="text_submitted" from="Menu/Center/Panel/Actions/CodeForm/Fields/CodeLeft" to="." method="_submit_code" unbinds=1]
-[connection signal="text_submitted" from="Menu/Center/Panel/Actions/CodeForm/Fields/CodeRight" to="." method="_submit_code" unbinds=1]
-[connection signal="pressed" from="Menu/Center/Panel/Actions/CodeForm/Actions/Paste" to="." method="_paste_code"]
-[connection signal="pressed" from="Menu/Center/Panel/Actions/CodeForm/Actions/Submit" to="." method="_submit_code"]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/Start" to="." method="_start_game"]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/Join" to="." method="_toggle_code_form"]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/Continue" to="." method="_continue_game"]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/InviteConfirmation" to="." method="_join_page_invite"]
+[connection signal="text_submitted" from="Menu/Scroll/Center/Panel/Actions/CodeForm/Fields/CodeLeft" to="." method="_submit_code" unbinds=1]
+[connection signal="text_submitted" from="Menu/Scroll/Center/Panel/Actions/CodeForm/Fields/CodeRight" to="." method="_submit_code" unbinds=1]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/CodeForm/Actions/Paste" to="." method="_paste_code"]
+[connection signal="pressed" from="Menu/Scroll/Center/Panel/Actions/CodeForm/Actions/Submit" to="." method="_submit_code"]
 [connection signal="pressed" from="SessionHUD/Stack/Controls/CopyCode" to="." method="_copy_invite"]
 [connection signal="pressed" from="SessionHUD/Stack/Controls/ReturnToMenu" to="." method="_leave_game"]
 [connection signal="timeout" from="SessionHUD/CopyTimer" to="SessionHUD/Stack/CopyFeedback" method="hide"]

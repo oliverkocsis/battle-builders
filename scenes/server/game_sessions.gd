@@ -2,6 +2,7 @@ extends Node
 
 const Progress := preload("res://scenes/server/trail_progress.gd")
 const WORLD := preload("res://scenes/server/game_world.gd")
+const Appearance := preload("res://systems/network/player_appearance.gd")
 const CAPACITY := 4
 const RETENTION_SECONDS := 30 * 24 * 60 * 60
 const SAVE_INTERVAL := 60.0
@@ -16,6 +17,7 @@ var save_directory := "user://worlds"
 var _worlds: Dictionary[String, Dictionary] = {}
 var _invites: Dictionary[String, String] = {}
 var _membership: Dictionary[int, String] = {}
+var _appearances: Dictionary[int, Dictionary] = {}
 var _tickets: Dictionary[int, String] = {}
 var _failed_joins: Dictionary[int, Array] = {}
 var _global_failures: Array[int] = []
@@ -58,7 +60,8 @@ func start() -> Error:
 	return OK
 
 
-func admit(peer_id: int, kind: String, invitation: String, ticket: String) -> void:
+func admit(peer_id: int, kind: String, invitation: String, ticket: String,
+		appearance: Dictionary) -> void:
 	if _membership.has(peer_id):
 		return
 	var code := ""
@@ -122,25 +125,61 @@ func admit(peer_id: int, kind: String, invitation: String, ticket: String) -> vo
 
 	_membership[peer_id] = code
 	_tickets[peer_id] = ticket
+	_appearances[peer_id] = _resolve_appearance(world.players, appearance)
 	var state := [world.scene.spawn, Vector2.ZERO, Vector2.DOWN]
+	var join_state := _with_appearance(peer_id, state)
 	for other: int in _connected_members(world):
-		relay.receive_join.rpc_id(other, peer_id, state)
+		relay.receive_join.rpc_id(other, peer_id, join_state)
 	world.players[peer_id] = state
 	world.scene.health[peer_id] = world.scene.max_hearts
 	world.scene.epochs[peer_id] = 0
 	world.expires = _expires_at()
 
+	var roster := {}
+	var visible: Dictionary = world.scene.visible_players(world.players)
+	for member: int in visible:
+		roster[member] = _with_appearance(member, visible[member])
 	relay.receive_world.rpc_id(peer_id, {
 		"code": code,
 		"invite": world.invite,
 		"buildings": world.buildings,
 		"resources": world.resources,
-		"players": world.scene.visible_players(world.players),
+		"players": roster,
 		"slimes": world.scene.encounters.snapshot(),
 		"health": world.scene.max_hearts,
 		"progress": Progress.view(world.progress, ticket),
 		"receipt": world.receipts.get(ticket, {}),
 	})
+
+
+func _resolve_appearance(players: Dictionary, requested: Dictionary) -> Dictionary:
+	var nickname := Appearance.usable_nickname(requested.get("nickname"))
+	var folded := nickname.to_lower()
+	var occupied: Array[int] = []
+	var duplicate := false
+	for member: int in players:
+		var appearance := _appearances[member]
+		occupied.append(appearance.slot)
+		duplicate = duplicate or appearance.folded == folded
+	var slot := 1
+	while slot in occupied:
+		slot += 1
+	var label := nickname
+	if nickname.is_empty():
+		label = "Speler #%d" % slot
+	elif duplicate:
+		label = "%s · %d" % [nickname, slot]
+	return {
+		"slot": slot,
+		"folded": folded,
+		"label": label,
+		"shirt": Appearance.usable_shirt(requested.get("shirt")),
+	}
+
+
+func _with_appearance(peer_id: int, state: Array) -> Array:
+	var appearance := _appearances[peer_id]
+	return state + [{"label": appearance.label, "shirt": appearance.shirt}]
 
 
 func move_player(peer_id: int, position: Vector2, velocity: Vector2, facing: Vector2, epoch: int) -> void:
@@ -239,6 +278,7 @@ func _disconnect_player(peer_id: int) -> void:
 	_failed_joins.erase(peer_id)
 	_last_action.erase(peer_id)
 	_tickets.erase(peer_id)
+	_appearances.erase(peer_id)
 	if not _membership.has(peer_id):
 		return
 	var code := _membership[peer_id]
@@ -572,7 +612,7 @@ func _leave_shop(peer: int, world: Dictionary, shop: TrailShop) -> void:
 	world.players[peer] = state
 	for member in _connected_members(world):
 		if member != peer:
-			relay.receive_join.rpc_id(member, peer, state)
+			relay.receive_join.rpc_id(member, peer, _with_appearance(peer, state))
 	relay.receive_adventure.rpc_id(peer, {"kind": "shop_exit", "state": state, "epoch": scene.epochs[peer]})
 
 

@@ -41,6 +41,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Collectables | Trees, rocks — anything the player can gather from | `scenes/world/collectable.gd` |
 | Inventory | Stacking storage, add/remove, overflow handling | part of the player scene |
 | Backpack recovery | Web material balances and interrupted-action recovery per world and browser profile | `systems/network/backpack_save.gd` |
+| Player appearance | Browser-profile preferences, shared validation and shirt palette | `systems/network/player_appearance.gd` |
 | Resource HUD | Materials, hearts, coins, equipped hammer and contextual action feedback | `scenes/ui/resource_hud.tscn` |
 | Contextual action | Directional selection with reach and line-of-sight checks | `scenes/adventure/action_target.gd` |
 | Slime encounters | Per-world targeting, editable slime phases, jump and obstacle-aware grid routing | `scenes/server/slime_encounters.gd`, `scenes/adventure/slime.tscn` |
@@ -55,6 +56,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Multiplayer protocol | Room admission, snapshots, roster, movement, and shared actions | `systems/network/multiplayer_relay.gd` |
 | Multiplayer server | Validates shared actions, routes updates within a room, and saves each shared world | `scenes/server/relay_server.gd`, `scenes/server/game_sessions.gd`, `scenes/server/game_world.gd` |
 | Player avatar spawning | Spawns and updates room members by peer ID | `scenes/main/game.gd` |
+| Avatar appearance | Outlined nickname and shirt-only palette replacement across animation frames | `scenes/player/player.tscn`, `scenes/player/shirt_palette.gdshader` |
 
 Planned systems include session permissions, the boss, broader personal saves, crafting, machines, vehicles, and wider sound coverage. See the [backlog](backlog/).
 
@@ -77,6 +79,8 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 **World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, a bounded set of recent material action receipts, and private coin pickups, balance, ownership and equipped gear per browser ticket. Material balances remain browser-local. Older saves without a progress record start with zero coins and the wooden hammer. Encounter state, current health and shop presence are temporary, not saved. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
 
 **Private shops.** The relay keeps shoppers in the room but excludes their avatars from the shared roster, movement, collision checks and slime targeting. Entering and leaving shops (and respawning at the village) advance a movement generation so older movement packets do not undo the transition.
+
+**Player appearance.** The browser stores a generated suggestion, chosen nickname and stable shirt ID together in `battle-builders-appearance-v1`, independent of the last invite and world-specific backpack. The relay validates the nickname and color at admission and keeps the resolved appearance and room slot in transient membership, not in world saves. Resolved appearance travels only in reliable roster snapshots and avatar joins (including shop exit); movement packets are unchanged. Godot's menu exposes an equivalent set of browser accessibility controls without extra Tab stops.
 
 **Backpack storage.** The Web client records at most one pending material action alongside each world's saved balance. After confirmation it writes the new balance and clears the pending action together. If the page closes before confirmation, the next join can settle the action using the relay's retained receipt. Web Locks serialize same-world access across tabs where supported. The local balance is unsigned and unencrypted; it is a progress save for trusted play, not a server-enforced balance or an anti-cheat control.
 

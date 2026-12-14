@@ -1,6 +1,9 @@
 extends SceneTree
 
 const RELAY := preload("res://systems/network/multiplayer_relay.gd")
+const Appearance := preload("res://systems/network/player_appearance.gd")
+const BRAM := {"nickname": "Brám", "shirt": "green"}
+const SECOND_BRAM := {"nickname": "brám", "shirt": "green"}
 const WORLD := preload("res://scenes/server/game_world.gd")
 const RETENTION_SECONDS := 30 * 24 * 60 * 60
 
@@ -12,6 +15,8 @@ class Client:
 	var refusal := ""
 	var motions: Array = []
 	var joins: Array = []
+	var joined_states: Dictionary[int, Array] = {}
+	var motion_states: Dictionary[int, Array] = {}
 	var leaves: Array = []
 	var actions: Array = []
 	var changes: Array = []
@@ -36,6 +41,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_verify_starter_names()
 	var socket := TCPServer.new()
 	if socket.listen(0, "127.0.0.1") != OK:
 		printerr("Cannot open a local test socket.")
@@ -53,7 +59,7 @@ func _run() -> void:
 		_finish()
 		return
 
-	await _admit(first, "create")
+	await _admit(first, "create", "", BRAM)
 	await _admit(second, "create")
 	if not _check(not first.snapshot.is_empty() and not second.snapshot.is_empty(), "two worlds can be created"):
 		_finish()
@@ -62,6 +68,12 @@ func _run() -> void:
 	var invite: String = first.snapshot.invite
 	_check(RELAY.valid_code(code) and code != second.snapshot.code, "worlds have distinct six-character codes")
 	_check(first.snapshot.players.size() == 1 and second.snapshot.players.size() == 1, "new worlds start with only the creator")
+
+	var first_id := first.api.get_unique_id()
+	_check(_roster_appearance(first, first_id) == {"label": "Brám", "shirt": "green"},
+		"creator receives their selected appearance")
+	_check(_roster_appearance(second, second.api.get_unique_id()) == {"label": "Speler #1", "shirt": "blue"},
+		"omitted appearance defaults to the room slot and original blue")
 
 	var map := WORLD.new()
 	root.add_child(map)
@@ -84,7 +96,7 @@ func _run() -> void:
 	_check(first.actions.back().ok, "server grants a nearby resource")
 	_check(second.changes.is_empty() and second.motions.is_empty(), "other worlds receive no changes or movement")
 
-	await _admit(third, "code", RELAY.format_code(code).to_lower())
+	await _admit(third, "code", RELAY.format_code(code).to_lower(), SECOND_BRAM)
 	if not _check(not third.snapshot.is_empty(), "separate client joins using a formatted lowercase code"):
 		_finish()
 		return
@@ -92,8 +104,19 @@ func _run() -> void:
 	_check(third.snapshot.buildings.get(cell) == wood_floor.id, "late join catches up on constructions")
 	_check(third.snapshot.resources.get(resource_key) == initial_quantity - 1, "late join catches up on resource quantity")
 
+	var third_id := third.api.get_unique_id()
+	var duplicate := {"label": "brám · 2", "shirt": "green"}
+	_check(_roster_appearance(third, first_id) == {"label": "Brám", "shirt": "green"},
+		"late joiner sees the existing player unchanged")
+	_check(_roster_appearance(third, third_id) == duplicate
+		and first.joined_states.get(third_id, []).slice(3) == [duplicate],
+		"both players see the same case-insensitive duplicate suffix and same-color choice")
+	_check(second.joins.is_empty() and not second.snapshot.players.has(third_id),
+		"another world gets no appearance update")
+
 	await _move(third, collect_position, Vector2.UP)
-	_check(third.api.get_unique_id() in first.motions, "movement reaches players in the same world")
+	_check(third_id in first.motions and first.motion_states.get(third_id, []).size() == 3,
+		"movement reaches players in the same world without appearance data")
 	var first_changes_before := first.changes.size()
 	var third_changes_before := third.changes.size()
 	for _step in range(initial_quantity - 2):
@@ -114,12 +137,15 @@ func _run() -> void:
 	if fourth == null or fifth == null or sixth == null:
 		_finish()
 		return
-	await _admit(fourth, "invite", invite)
-	await _admit(fifth, "invite", invite)
+	await _admit(fourth, "invite", invite, {"nickname": 42, "shirt": "orange"})
+	await _admit(fifth, "invite", invite, {"nickname": "  Knut-6  ", "shirt": ["purple"]})
 	await _admit(sixth, "invite", invite)
 	_check(not fourth.snapshot.is_empty() and not fifth.snapshot.is_empty(), "invite link token joins the same room")
 	_check(sixth.refusal == "Dit spel is vol.", "fifth simultaneous player is refused")
-	var first_id := first.api.get_unique_id()
+	_check(_roster_appearance(fourth, fourth.api.get_unique_id()) == {"label": "Speler #3", "shirt": "orange"},
+		"malformed nickname does not discard a valid shirt")
+	_check(_roster_appearance(fifth, fifth.api.get_unique_id()) == {"label": "Knut-6", "shirt": "blue"},
+		"malformed shirt defaults independently of a trimmed valid nickname")
 	_close(first)
 	await _until(func(): return first_id in third.leaves)
 	_check(first_id in third.leaves and second.leaves.is_empty(), "creator departure only updates their room")
@@ -133,11 +159,16 @@ func _run() -> void:
 	if reconnecting == null:
 		_finish()
 		return
-	await _admit(reconnecting, "invite", invite)
+	await _admit(reconnecting, "invite", invite, SECOND_BRAM)
+	_check(_roster_appearance(reconnecting, reconnecting.api.get_unique_id()) == {"label": "brám", "shirt": "green"},
+		"replacement reconnect resolves a fresh label without a departed duplicate")
 	_check(reconnecting.snapshot.get("receipt", {}).get("id") == build_receipt, "matching tab reconnects and can recover a committed transaction")
-	await _admit(sixth, "invite", invite)
+	await _admit(sixth, "invite", invite, {"nickname": "BRÁM", "shirt": "yellow"})
+	_check(_roster_appearance(sixth, sixth.api.get_unique_id()) == {"label": "BRÁM · 2", "shirt": "yellow"},
+		"a duplicate uses the lowest freed slot even after a replacement")
 	_check(not sixth.snapshot.is_empty(), "a freed slot can be joined without restarting the game")
 
+	_close(fifth)
 	await _verify_encounters(map)
 	await _verify_trail(map, reconnecting, sixth)
 	for client in _clients.duplicate():
@@ -147,13 +178,17 @@ func _run() -> void:
 
 	var path := _directory.path_join(code + ".world")
 	var saved: Dictionary = _load(path)
+	_check(not saved.has("players") and not str(saved).contains("brám") and not str(saved).contains("shirt"),
+		"appearance and roster are not serialized into the world save")
 	_check(saved.expires >= int(Time.get_unix_time_from_system()) + RETENTION_SECONDS - 5, "last departure starts a 30-day window")
 	await _start_server()
 	var returning := await _connect(reconnect_ticket)
 	if returning == null:
 		_finish()
 		return
-	await _admit(returning, "invite", invite)
+	await _admit(returning, "invite", invite, SECOND_BRAM)
+	_check(_roster_appearance(returning, returning.api.get_unique_id()) == {"label": "brám", "shirt": "green"},
+		"client can submit the same appearance after a relay restart")
 	_check(returning.snapshot.get("buildings", {}).get(cell) == wood_floor.id, "relay restart restores construction")
 	_check(returning.snapshot.get("resources", {}).get(resource_key) == 0, "relay restart restores depletion")
 	_check(returning.snapshot.get("receipt", {}).get("id") == build_receipt, "relay restart retains the transaction receipt")
@@ -161,7 +196,9 @@ func _run() -> void:
 		"relay restart restores stone equipment and balance")
 	var world_switch := await _connect(reconnect_ticket)
 	if world_switch != null:
-		await _admit(world_switch, "invite", second.snapshot.invite)
+		await _admit(world_switch, "invite", second.snapshot.invite, SECOND_BRAM)
+		_check(_roster_appearance(world_switch, world_switch.api.get_unique_id()) == {"label": "brám", "shirt": "green"},
+			"appearance sent by the profile is independent of the world")
 		_check(world_switch.progress.coins == 0 and world_switch.progress.owned == ["wood"],
 			"the same profile starts fresh in a different world")
 		_close(world_switch)
@@ -227,9 +264,15 @@ func _connect(ticket: String = "") -> Client:
 			client.progress = update.progress
 	)
 	client.relay.refused.connect(func(message: String): client.refusal = message)
-	client.relay.player_joined.connect(func(id: int, _state: Array): client.joins.append(id))
+	client.relay.player_joined.connect(func(id: int, state: Array):
+		client.joins.append(id)
+		client.joined_states[id] = state
+	)
 	client.relay.player_left.connect(func(id: int): client.leaves.append(id))
-	client.relay.player_moved.connect(func(id: int, _state: Array): client.motions.append(id))
+	client.relay.player_moved.connect(func(id: int, state: Array):
+		client.motions.append(id)
+		client.motion_states[id] = state
+	)
 	client.relay.action_finished.connect(func(result: Dictionary): client.actions.append(result))
 	client.relay.world_changed.connect(func(change: Dictionary): client.changes.append(change))
 	_clients.append(client)
@@ -254,10 +297,35 @@ func _connect_socket(client: Client) -> bool:
 	return false
 
 
-func _admit(client: Client, kind: String, invitation: String = "") -> void:
+func _admit(client: Client, kind: String, invitation: String = "", appearance: Dictionary = {}) -> void:
 	client.refusal = ""
-	client.relay.admit.rpc_id(1, kind, invitation, client.ticket)
+	if appearance.is_empty():
+		client.relay.admit.rpc_id(1, kind, invitation, client.ticket)
+	else:
+		client.relay.admit.rpc_id(1, kind, invitation, client.ticket, appearance)
 	await _until(func(): return not client.snapshot.is_empty() or not client.refusal.is_empty())
+
+
+func _roster_appearance(client: Client, peer: int) -> Dictionary:
+	var state: Array = client.snapshot.get("players", {}).get(peer, [])
+	return state[3] if state.size() > 3 else {}
+
+
+func _verify_starter_names() -> void:
+	var names := {}
+	var valid := true
+	for color: String in Appearance.NICKNAME_COLORS:
+		for animal: String in Appearance.NICKNAME_ANIMALS:
+			var nickname := "%s %s" % [color, animal]
+			names[nickname] = true
+			valid = valid and Appearance.usable_nickname(nickname) == nickname
+	_check(valid and names.size() == 256, "all 256 distinct generated nicknames fit without truncation")
+	_check(Appearance.usable_nickname("  Noël-3  ") == "Noël-3"
+		and Appearance.usable_nickname("1234567890123456") == "1234567890123456"
+		and Appearance.usable_nickname("12345678901234567").is_empty()
+		and Appearance.usable_nickname(" -- ").is_empty()
+		and Appearance.usable_nickname("Bram#2").is_empty(),
+		"nickname validation trims and preserves valid accents, respects length and rejects disallowed text")
 
 
 func _move(client: Client, position: Vector2, facing: Vector2 = Vector2.DOWN) -> void:
@@ -429,6 +497,13 @@ func _verify_trail(map: SubViewport, first: Client, friend: Client) -> void:
 	await _door(first, village)
 	_check(await _until(func(): return first.api.get_unique_id() in friend.leaves),
 		"shopper disappears from the other client's roster")
+	var late := await _connect()
+	if late != null:
+		await _admit(late, "invite", first.snapshot.invite, {"nickname": "BRÁM", "shirt": "purple"})
+		_check(not late.snapshot.get("players", {}).has(first.api.get_unique_id())
+			and _roster_appearance(late, late.api.get_unique_id()) == {"label": "BRÁM · 4", "shirt": "purple"},
+			"late join excludes private shoppers but still reserves their names and slots")
+		_close(late)
 	await _shop(first, "buy", "iron")
 	_check(first.progress.coins == 15 and first.progress.equipped == "wood",
 		"unaffordable iron purchase leaves balance and equipment unchanged")
@@ -448,6 +523,9 @@ func _verify_trail(map: SubViewport, first: Client, friend: Client) -> void:
 	await _shop(first, "leave")
 	_check(await _until(func(): return friend.joins.count(first.api.get_unique_id()) > appearances),
 		"leaving reintroduces the avatar to the shared world")
+	_check(friend.joined_states.get(first.api.get_unique_id(), []).slice(3)
+		== [_roster_appearance(first, first.api.get_unique_id())],
+		"shop exit reintroduces the unchanged label and shirt")
 	await _fight(first, "Slime4", 3, 2)
 	await _take_coin(first)
 	await _fight(friend, "Slime6", 5, 1)

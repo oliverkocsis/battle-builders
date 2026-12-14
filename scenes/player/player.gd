@@ -5,6 +5,8 @@ extends CharacterBody2D
 ##
 ## Reads movement and contextual action from the InputMap.
 
+const Appearance := preload("res://systems/network/player_appearance.gd")
+
 ## How fast the player walks, in pixels per second.
 @export var movement_speed: float = 150.0
 
@@ -54,6 +56,13 @@ var interaction_target: Collectable = null
 ## The direction the player is facing, used to pick the idle animation.
 ## Starts facing down, towards the camera.
 var facing: Vector2 = Vector2.DOWN
+
+
+func apply_appearance(appearance: Dictionary) -> void:
+	$Nickname.text = appearance.get("label", "Speler")
+	var shirt := Appearance.usable_shirt(appearance.get("shirt"))
+	var palette := sprite.material as ShaderMaterial
+	palette.set_shader_parameter("shirt_color", Appearance.SHIRTS[shirt][1])
 
 
 func _ready() -> void:

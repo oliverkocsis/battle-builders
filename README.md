@@ -26,6 +26,9 @@ The game is playable in any modern browser — no installation, no account:
 
 It is designed for tablets, and also works with a keyboard on a computer.
 
+Choose your nickname and shirt color below the main-menu title. Your browser
+remembers both across worlds, and other players see them on your avatar.
+
 Choose **Nieuw spel starten** to create a world or **Meedoen met een code** to
 join one. While playing, select the code in the top-right corner to copy your
 invite link, or select the home icon beside it to return to the menu. Up to four

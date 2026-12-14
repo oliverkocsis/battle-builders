@@ -43,6 +43,7 @@ Released so far:
 - Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
 - The Hammer Trail: six starter hearts, a wooden hammer, red slime encounters, personal coin pickups, and three shops with stone and iron upgrades.
 - Each browser profile remembers its material backpack, coins, owned hammers, and equipped hammer separately for each shared world.
+- Players can choose a nickname and shirt color in the main menu. The same browser profile remembers both across worlds.
 - A pixel-art main menu and top-right in-game controls for copying an invitation and returning to the menu.
 - Deployment to a public, live GitHub Pages URL.
 
@@ -53,7 +54,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 - Competitive multiplayer (dedicated battle arenas) — see the [competitive multiplayer backlog](backlog/0400-competitive-multiplayer.md).
 - Vehicles and machines.
 - Multiple adventure regions.
-- Character customization.
+- Character customization beyond a nickname and shirt color.
 - Advanced crafting, complex economy.
 - Procedurally generated worlds.
 - Digging, tunnels and underground floors — the map's terrain is fixed; players reshape it only by building and removing walls, floors and paths on the surface.
@@ -76,6 +77,7 @@ Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 - A smooth top-down camera that follows the player.
 - The player starts with six hearts and a wooden hammer. At zero hearts they return to the village with full health and keep their materials, coins and hammers.
 - Movement speed and other balancing values are exposed in the Inspector.
+- Each visible player, including the local player, has a small outlined nickname above their avatar. The chosen color changes only the shirt. The avatar and nickname disappear together when a player enters a private shop and return together on exit.
 
 ### Resources and Inventory
 
@@ -112,6 +114,7 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - The opening menu lets players start a fresh world or join an existing one. To play alone, start a world and keep its invitation to yourself.
 - Friends join using a six-character code displayed as two groups of three (for example `K7M-4TX`) or a copied invite link. The join form displays letters in uppercase as the player types and accepts a full pasted code with or without the hyphen. A valid invitation grants access to an open slot, up to four players per world.
 - Players see the other characters in their own world move in real time. Each world has its own buildings and resources, and play can continue when the person who started the world leaves.
+- Players already in a world and late joiners see the same nicknames and colors. Duplicate nicknames are allowed: the first label stays unchanged, and a later same-name player (ignoring capitalization) gets their room slot appended, such as **Bram · 2**, for that connection. A client without a valid nickname or color uses **Speler #1** through **Speler #4**, according to slot, or the original blue shirt, respectively.
 - A browser that remembers an available game offers **Laatste spel hervatten**. The invite works on another device. Shared world changes survive a server restart, and a world expires 30 days after the last player disconnects.
 - Building and removing walls and floors is shared: a block one player places or takes down appears or disappears for everyone, and blocks (or doesn't block) movement the same way for every player. A player joining partway through catches up on everything already built.
 - Collecting is shared: a tree or rock is the same one for every player in the session, so two players reaching for it at the same time cannot both collect it — one gets it, the other is told it's already gone. Materials collected go only into the collecting player's own backpack; backpacks are never shared.
@@ -122,9 +125,11 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 ### Interface
 
 - The main menu uses the world’s pixel art and offers **Nieuw spel starten**, **Meedoen met een code**, and **Laatste spel hervatten** when a last game is available.
+- The editable **Bijnaam** field and five shirt swatches sit directly below the title. From left to right the colors are blue, green, orange, purple, and yellow. The initial English color-and-animal nickname and shirt color are independently randomized. Names accept up to 16 characters after trimming outer spaces: letters, digits, spaces, and hyphens, with at least one letter or digit. Clearing the field restores the suggestion; an invalid edit restores the last valid nickname with an explanation and does not block entry.
+- Appearance changes are saved automatically in the current browser profile and apply the next time the player enters a world. No setup screen, account, or save button is required, and appearance does not affect invitations or progress.
 - The game code and home icon sit together at the top right on desktop and tablet. Selecting the code copies the invite link in the browser or the formatted code in the native build and briefly displays the result below the controls. The home icon returns to the main menu and has the accessible name **Naar menu**.
 - The HUD shows current hearts, materials, coins, the equipped hammer and the action that will happen on pressing **Actie**.
-- All in-game text is in Dutch.
+- The interface is in Dutch. Generated nickname suggestions are in English.
 - A current-objective display and the Slime King boss are not yet released — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
 
 ## Business Rules

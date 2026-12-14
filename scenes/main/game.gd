@@ -95,7 +95,9 @@ func _spawn_player(id: int) -> Player:
 
 
 func _spawn_at_state(id: int, state: Array) -> void:
-	_spawn_player(id)
+	var player := _spawn_player(id)
+	if state.size() > 3:
+		player.apply_appearance(state[3])
 	_update_remote_motion(id, state)
 
 
