@@ -65,5 +65,7 @@ The generic team, wall-removal, and reward ideas below remain separate from this
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-14
+- Version or release reference: commit \`3343827169a701a75ee115f1d2cb23993d4738e5\`, [Pages deployment 49399601319](https://github.com/oliverkocsis/battle-builders/actions/runs/49399601319).
+- The production relay restarted at 21:45:43 UTC. The six checked relay and shared rules files matched the release by SHA-256. The import was slow under memory pressure but finished; the service restarted normally with its existing saved-world directory.
+- Fresh browser profiles on [the live game](https://battlebuilders.nl/) verified keyboard challenge, touch-emulated acceptance, a trap win, five coins for the winner and none for the other player, return to the adventure, and the gate appearing and clearing for observers and a late joiner. A profile loaded before the cutover initially had an old RPC checksum; the fresh-profile verification had no browser errors.
