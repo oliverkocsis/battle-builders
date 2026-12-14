@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const BackpackSave = preload("res://systems/network/backpack_save.gd")
+const DuelClient = preload("res://scenes/duel/duel_client.gd")
 const COIN_SCENE := preload("res://scenes/adventure/trail_coin.tscn")
 const MOTION_INTERVAL := 0.05
 const BACKPACK_SAVE_FAILED := "Je rugzak kon niet worden opgeslagen."
@@ -26,6 +27,7 @@ var _epoch := 0
 var _coins: Dictionary[String, TrailCoin] = {}
 var _motion_elapsed := 0.0
 var _crypto := Crypto.new()
+var _duel: DuelClient
 
 
 func _ready() -> void:
@@ -45,6 +47,8 @@ func _ready() -> void:
 	for id: int in room_snapshot.players:
 		_spawn_at_state(id, room_snapshot.players[id])
 
+	_duel = DuelClient.new()
+	add_child(_duel)
 	MultiplayerRelay.player_joined.connect(_spawn_at_state)
 	MultiplayerRelay.player_left.connect(_remove_player)
 	MultiplayerRelay.player_moved.connect(_update_remote_motion)
@@ -66,8 +70,17 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(local_player):
+		return
 	_motion_elapsed += delta
-	if _motion_elapsed < MOTION_INTERVAL or not is_instance_valid(local_player) or local_player.in_shop:
+	if _duel.id != 0:
+		_duel.control()
+		if _motion_elapsed >= 0.032:
+			_motion_elapsed = 0.0
+			_duel.send_input()
+		return
+	_duel.nearby()
+	if _motion_elapsed < MOTION_INTERVAL or local_player.in_shop:
 		return
 	_motion_elapsed = 0.0
 	MultiplayerRelay.submit_motion.rpc_id(1, local_player.global_position, local_player.velocity, local_player.facing, _epoch)
@@ -103,7 +116,7 @@ func _spawn_at_state(id: int, state: Array) -> void:
 
 func _update_remote_motion(id: int, state: Array) -> void:
 	var player := players.get_node_or_null(str(id)) as Player
-	if player != null:
+	if player != null and not (player.in_duel and player == local_player):
 		player.global_position = state[0]
 		player.velocity = state[1]
 		player.facing = state[2]
@@ -189,6 +202,9 @@ func _update_slimes(states: Dictionary, snap: bool = false) -> void:
 
 
 func _update_adventure(update: Dictionary) -> void:
+	if String(update.kind).begins_with("duel_"):
+		_duel.update(update)
+		return
 	match update.kind:
 		"health":
 			resource_hud.set_hearts(update.hearts, local_player.max_hearts)
@@ -198,7 +214,7 @@ func _update_adventure(update: Dictionary) -> void:
 				_update_remote_motion(multiplayer.get_unique_id(), update.respawn)
 				local_player.camera.reset_smoothing()
 		"effect":
-			if not local_player.in_shop:
+			if not local_player.in_shop and not local_player.in_duel:
 				feedback.play(update.effect, update.point, update.direction, update.tint)
 		"shop_enter":
 			_epoch = update.epoch

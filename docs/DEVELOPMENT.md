@@ -76,6 +76,8 @@ Planned, not yet implemented: `EnemyDefinition`, `BossDefinition`, `RecipeDefini
 
 **Multiplayer relay.** The Web build connects to `wss://relay.battlebuilders.nl`. nginx terminates TLS and forwards to `127.0.0.1:9000` on the always-on `bb-relay` VM in GCP project `battle-builders-3669`, zone `us-central1-a`. `deploy/deploy_relay.sh` imports the runtime assets and installs the systemd service. The Web export includes the shared RPC script and excludes the headless server scripts.
 
+**Trap Your Friend.** The relay owns challenge expiry, arena state, wall placement, hammer checks, trap detection, and return positions. Arena input travels separately from adventure movement. Duelists retain their world slots but leave the adventure roster, building occupancy, and slime targeting until they return. The admission snapshot and live updates keep decorative gates visible to observers and late joiners. Arena state is transient; the winning placement only commits after the private five-coin balance update is saved.
+
 **World storage.** The service writes versioned Godot binary Variant files to `/var/lib/bb-relay/worlds`. A temporary file replaces the current save after each accepted change. Files contain constructions, resource quantities, invite identity, expiry, a bounded set of recent material action receipts, and private coin pickups, balance, ownership and equipped gear per browser ticket. Material balances remain browser-local. Older saves without a progress record start with zero coins and the wooden hammer. Encounter state, current health and shop presence are temporary, not saved. Empty worlds expire after 30 days. The browser uses local storage for its most recent invite.
 
 **Private shops.** The relay keeps shoppers in the room but excludes their avatars from the shared roster, movement, collision checks and slime targeting. Entering and leaving shops (and respawning at the village) advance a movement generation so older movement packets do not undo the transition.
@@ -111,6 +113,8 @@ godot --headless --path . --script tests/multiplayer_relay_test.gd
 ```
 
 The account-free multiplayer integration test starts the same relay entry point used in production and connects separate WebSocket clients on localhost. It covers separate rooms, codes and invites, capacity, movement routing, late joins, concurrent collection, creator departure, reconnect receipts, persistence through a relay restart, expiration, failed-code throttling, and Hammer Trail encounters, wall routing, shared hits, private rewards, shopping, and coin/gear recovery.
+
+Its duel checks cover consent, expiry, observer and late-join isolation, daze and recovery, trap geometry, saved rewards without replay, blocked return positions, draws, and disconnect cleanup.
 
 ```sh
 godot --headless --path . --script tests/account_free_games_test.gd

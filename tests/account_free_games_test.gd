@@ -5,6 +5,7 @@ const Appearance := preload("res://systems/network/player_appearance.gd")
 const BRAM := {"nickname": "Brám", "shirt": "green"}
 const SECOND_BRAM := {"nickname": "brám", "shirt": "green"}
 const WORLD := preload("res://scenes/server/game_world.gd")
+const DUEL := preload("res://scenes/server/trap_duel.gd")
 const RETENTION_SECONDS := 30 * 24 * 60 * 60
 
 class Client:
@@ -23,6 +24,7 @@ class Client:
 	var progress: Dictionary = {}
 	var slimes: Dictionary = {}
 	var adventure: Array[Dictionary] = []
+	var arena: Dictionary = {}
 	var position := Vector2.ZERO
 	var facing := Vector2.DOWN
 	var epoch := 0
@@ -42,6 +44,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_verify_starter_names()
+	_verify_duel_rules()
 	var socket := TCPServer.new()
 	if socket.listen(0, "127.0.0.1") != OK:
 		printerr("Cannot open a local test socket.")
@@ -171,6 +174,7 @@ func _run() -> void:
 	_close(fifth)
 	await _verify_encounters(map)
 	await _verify_trail(map, reconnecting, sixth)
+	await _verify_duel(map)
 	for client in _clients.duplicate():
 		_close(client)
 	await create_timer(0.25).timeout
@@ -254,6 +258,9 @@ func _connect(ticket: String = "") -> Client:
 		client.snapshot = result
 		client.progress = result.progress
 		client.slimes = result.slimes
+	)
+	client.relay.duel_frame.connect(func(_id: int, poses: Dictionary, _remaining: int):
+		client.arena = poses
 	)
 	client.relay.slimes_changed.connect(func(states: Dictionary): client.slimes = states)
 	client.relay.adventure_changed.connect(func(update: Dictionary):
@@ -643,3 +650,231 @@ func _verify_encounters(map: SubViewport) -> void:
 	encounters.tick(0.2, players, tickets)
 	_check(slime.phase == TrailSlime.Phase.IDLE and slime.global_position == home
 		and slime.hearts == 5, "slime returns healthy when its spawn is free")
+
+
+func _duel_event(client: Client, kind: String) -> Dictionary:
+	for index in range(client.adventure.size() - 1, -1, -1):
+		if client.adventure[index].kind == kind:
+			return client.adventure[index]
+	return {}
+
+
+func _duel_command(client: Client, kind: String, reference: int, cell := Vector2i.ZERO) -> void:
+	client.relay.submit_duel.rpc_id(1, kind, reference, cell, client.epoch)
+
+
+func _offer(challenger: Client, receiver: Client) -> int:
+	receiver.adventure.clear()
+	_duel_command(challenger, "challenge", receiver.api.get_unique_id())
+	if not await _until(func(): return not _duel_event(receiver, "duel_invite").is_empty()):
+		_check(false, "nearby challenge arrives")
+		return 0
+	return _duel_event(receiver, "duel_invite").id
+
+
+func _duel_walk(client: Client, duel_id: int, target: Vector2) -> void:
+	var peer := client.api.get_unique_id()
+	var deadline := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline and client.arena.has(peer):
+		var difference := target - Vector2(client.arena[peer][0])
+		if difference.length() <= 4.0:
+			break
+		# Slow down for the last few pixels to account for the snapshot cadence.
+		client.relay.submit_duel_input.rpc_id(1, duel_id, (difference / 14.0).limit_length())
+		await create_timer(0.034).timeout
+	client.relay.submit_duel_input.rpc_id(1, duel_id, Vector2.ZERO)
+	await create_timer(0.08).timeout
+	_check(client.arena.has(peer) and Vector2(client.arena[peer][0]).distance_to(target) <= 8,
+		"authoritative arena movement reaches %s" % target)
+
+
+func _verify_duel(map: SubViewport) -> void:
+	var builder := await _connect()
+	var victim := await _connect()
+	var observer := await _connect()
+	if builder == null or victim == null or observer == null:
+		return
+	await _admit(builder, "create")
+	var invite: String = builder.snapshot.invite
+	await _admit(victim, "invite", invite)
+	await _admit(observer, "invite", invite)
+	var builder_id := builder.api.get_unique_id()
+	var victim_id := victim.api.get_unique_id()
+	var cell := _open_cell(map)
+	var entry: Vector2 = map.construction.cell_to_world(cell)
+	var near := entry + Vector2(32, 0)
+	await _move(builder, entry, Vector2.RIGHT)
+	await _move(victim, near, Vector2.LEFT)
+	_aim(builder, "friend", str(victim_id), entry, Vector2.RIGHT)
+	await create_timer(0.1).timeout
+	_check(not _duel_event(victim, "effect").is_empty() and _duel_event(victim, "health").is_empty(),
+		"adventure hammer stays harmless")
+
+	var declined := await _offer(builder, victim)
+	_duel_command(victim, "decline", declined)
+	_check(await _until(func(): return not _duel_event(victim, "duel_invite_closed").is_empty()),
+		"declined challenge closes without moving anyone")
+	var stale := await _offer(builder, victim)
+	await _move(victim, map.spawn)
+	_duel_command(victim, "accept", stale)
+	_check(await _until(func(): return not _duel_event(victim, "duel_invite_closed").is_empty()),
+		"acceptance revalidates range")
+	_check(_duel_event(victim, "duel_enter").is_empty(), "decline or out-of-range acceptance starts no match")
+	await _move(victim, near)
+	var expired := await _offer(builder, victim)
+	await create_timer(DUEL.RULES.challenge_seconds + 0.15).timeout
+	_check(not _duel_event(victim, "duel_invite_closed").is_empty() and _duel_event(victim, "duel_enter").is_empty(),
+		"ignored challenge expires without moving anyone")
+	_duel_command(victim, "accept", expired)
+
+	var id := await _offer(builder, victim)
+	_duel_command(victim, "accept", id)
+	if not _check(await _until(func(): return builder.arena.size() == 2 and victim.arena.size() == 2),
+			"consent starts an arena for two independent clients"):
+		return
+	_check(builder.arena[builder_id][0] != builder.arena[victim_id][0], "duelists spawn apart")
+	_check(observer.arena.is_empty() and _duel_event(observer, "duel_gate").departures.size() == 2,
+		"observer stays in adventure with both departure positions and gate")
+	var late := await _connect()
+	if late == null:
+		return
+	await _admit(late, "invite", invite)
+	_check(late.snapshot.duel_gates.has(id) and not late.snapshot.players.has(builder_id)
+		and not late.snapshot.players.has(victim_id), "late join gets the gate but no duelists in the adventure roster")
+
+	var swing_before := observer.adventure.size()
+	_aim(observer, "friend", str(builder_id), near, Vector2.LEFT)
+	await create_timer(0.12).timeout
+	_check(observer.adventure.size() == swing_before, "observer cannot bonk an absent duelist")
+	await _move(observer, near + Vector2(32, 0))
+	await _action(observer, "build", cell, "wooden_wall")
+	_check(observer.actions.back().ok and late.changes.back().cell == cell,
+		"adventure still builds and shares a wall on the departure tile")
+	await _action(builder, "build", cell + Vector2i.UP, "wooden_wall")
+	_check(not builder.actions.back().ok, "arena fighter cannot build in the adventure")
+
+	# The top-left pocket is open at (1, 2). Get the victim just inside it.
+	await _duel_walk(victim, id, Vector2(72, 264))
+	await _duel_walk(victim, id, Vector2(72, 82))
+	await _duel_walk(builder, id, Vector2(72, 241))
+	await _duel_walk(builder, id, Vector2(72, 153))
+	# Facing is continuous; finish aiming up even if the last positioning
+	# correction was a tiny horizontal nudge.
+	builder.relay.submit_duel_input.rpc_id(1, id, Vector2(0, -0.02))
+	await _until(func(): return builder.arena[builder_id][2] == Vector2(0, -0.02))
+	builder.relay.submit_duel_input.rpc_id(1, id, Vector2.ZERO)
+	_check(_duel_event(builder, "duel_exit").is_empty(), "an open pocket does not end the duel")
+	_duel_command(builder, "swing", id)
+	_check(await _until(func(): return int(victim.arena[victim_id][3]) > 2000), "hammer dazes the player inside the opening")
+	var hit_pose: Array = victim.arena[victim_id].duplicate()
+	victim.relay.submit_duel_input.rpc_id(1, id, Vector2.UP)
+	_duel_command(victim, "swing", id)
+	_duel_command(victim, "wall", id, Vector2i(1, 3))
+	await create_timer(0.55).timeout
+	_check(victim.arena[victim_id][0] == hit_pose[0] and _duel_event(victim, "duel_wall").is_empty(),
+		"dazed victim cannot move or build")
+	_duel_command(builder, "swing", id)
+	await create_timer(0.1).timeout
+	_check(victim.arena[victim_id][3] < hit_pose[3] - 400
+		and _duel_event(builder, "duel_swing").dazed == 0, "a second bonk does not extend the daze")
+	_duel_command(builder, "wall", id, Vector2i(1, 2))
+	var finished := await _until(func():
+		return not _duel_event(builder, "duel_exit").is_empty() \
+			and not _duel_event(victim, "duel_exit").is_empty() \
+			and _duel_event(late, "duel_gate_done").get("id") == id
+	)
+	if not _check(finished,
+			"closing the prepared pocket ends the match"):
+		printerr("Trap diagnostic: ", builder.arena, " last wall: ", _duel_event(builder, "duel_wall"),
+			" last notice: ", _duel_event(builder, "duel_notice"))
+		return
+	var result := _duel_event(builder, "duel_exit")
+	_check(result.reason == "trap" and result.winner == builder_id and result.award == 5
+		and _duel_event(victim, "duel_exit").award == 0, "trap pays five coins to the winner only")
+	_check(result.state[0] != entry and map.construction.world_to_cell(result.state[0]) != cell
+		and _duel_event(late, "duel_gate_done").id == id, "gate clears and blocked return moves to another tile")
+	_check(await _until(func(): return builder.progress.coins == 5), "winner receives updated saved balance")
+	_duel_command(builder, "wall", id, Vector2i(1, 2))
+	var ticket := builder.ticket
+	_close(builder)
+	var returning := await _connect(ticket)
+	if returning == null:
+		return
+	await _admit(returning, "invite", invite)
+	_check(returning.progress.coins == 5 and victim.progress.coins == 0
+		and returning.snapshot.duel_gates.is_empty(), "reconnect keeps exactly five saved coins and no duel state")
+
+	await _move(returning, near)
+	await _move(victim, near + Vector2(32, 0))
+	id = await _offer(returning, victim)
+	_duel_command(victim, "accept", id)
+	if not _check(await _until(func(): return returning.arena.size() == 2), "fresh arena can start after return"):
+		return
+	await create_timer(DUEL.RULES.round_seconds).timeout
+	var timed_out := await _until(func():
+		return _duel_event(returning, "duel_exit").get("reason") == "timeout" \
+			and _duel_event(victim, "duel_exit").get("reason") == "timeout"
+	)
+	_check(timed_out
+		and returning.progress.coins == 5 and victim.progress.coins == 0, "full 60-second timeout returns both players with no payout")
+
+	await _move(returning, near)
+	await _move(victim, near + Vector2(32, 0))
+	id = await _offer(returning, victim)
+	_duel_command(victim, "accept", id)
+	if not await _until(func(): return _duel_event(observer, "duel_gate").get("id") == id):
+		_check(false, "third duel reaches observer")
+		return
+	_close(victim)
+	var cancelled := await _until(func():
+		return _duel_event(returning, "duel_exit").get("reason") == "cancelled" \
+			and _duel_event(late, "duel_gate_done").get("id") == id
+	)
+	_check(cancelled and returning.progress.coins == 5,
+		"disconnect cancels, clears the gate, returns the remaining player, and awards nothing")
+	for client in [returning, observer, late]:
+		_close(client)
+
+
+func _verify_duel_rules() -> void:
+	var rules = DUEL.RULES
+	var duel := DUEL.new(1, 1, 2, {1: [Vector2.ZERO], 2: [Vector2.ZERO]}, 0)
+	var builder: Dictionary = duel.fighters[1]
+	var victim: Dictionary = duel.fighters[2]
+	builder.point = Vector2(74, 235)
+	builder.facing = Vector2.RIGHT
+	victim.point = Vector2(125, 235)
+	_check(not duel.build(1, Vector2i(2, 4), 0), "arena wall cannot overlap the opponent")
+	victim.point = Vector2(152, 235)
+	_check(duel.build(1, Vector2i(2, 4), 0) and not duel.build(1, Vector2i(2, 4), 1500),
+		"first arena wall is free; placing on the same tile is rejected")
+	_check(duel.swing(1, 100, 0.46).dazed == 0, "walls block hammer swings even at the edge of reach")
+	_check(Vector2(rules.move(Vector2(88, 235), Vector2(3, 0), duel.walls)).x == 88.0,
+		"arena movement respects body clearance at a wall")
+	builder.point = Vector2(74, 225)
+	builder.facing = Vector2.DOWN
+	_check(not duel.build(1, Vector2i(1, 5), 500) and duel.build(1, Vector2i(1, 5), 1100),
+		"placement cooldown prevents instant walls, then allows a different wall")
+
+	duel.walls.clear()
+	builder.point = Vector2(160, 240)
+	builder.facing = Vector2.RIGHT
+	victim.point = Vector2(230, 240)
+	_check(duel.swing(1, 2000, 0.46).dazed == 2 and duel.swing(2, 2500, 0.46).is_empty(),
+		"bonk dazes without moving the target, and a dazed player cannot swing")
+	duel.set_input(2, Vector2.RIGHT, 5000)
+	duel.advance(1.0 / 60.0, 5000)
+	_check(victim.point.x > 230.0 and duel.swing(1, 5050, 0.46).dazed == 0
+		and duel.swing(1, 6000, 0.46).dazed == 2, "recovery permits movement and briefly prevents re-dazing")
+
+	var division := {}
+	for y in rules.size.y:
+		division[Vector2i(6, y)] = true
+	_check(not rules.trapped(rules.center(Vector2i(3, 4)), division)
+		and not rules.trapped(rules.center(Vector2i(10, 4)), division), "two large disconnected regions do not count as traps")
+	duel.walls = {Vector2i(1, 2): true, Vector2i(14, 8): true}
+	builder.point = rules.center(Vector2i.ZERO)
+	victim.point = rules.center(Vector2i(15, 10))
+	_check(duel.trapped_players().size() == 2, "both pockets count toward a simultaneous trap")
+	duel.walls.erase(Vector2i(14, 8))
+	_check(duel.trapped_players() == [1], "the builder can lose by trapping themselves")

@@ -1,6 +1,7 @@
 extends Node
 
 const Progress := preload("res://scenes/server/trail_progress.gd")
+const Duel := preload("res://scenes/server/trap_duel.gd")
 const WORLD := preload("res://scenes/server/game_world.gd")
 const Appearance := preload("res://systems/network/player_appearance.gd")
 const CAPACITY := 4
@@ -23,6 +24,8 @@ var _failed_joins: Dictionary[int, Array] = {}
 var _global_failures: Array[int] = []
 var _last_action: Dictionary[int, int] = {}
 var _slime_frame := 0.0
+var _duel_frame := 0.0
+var _duel_sequence := 0
 var _crypto := Crypto.new()
 
 
@@ -146,6 +149,7 @@ func admit(peer_id: int, kind: String, invitation: String, ticket: String,
 		"resources": world.resources,
 		"players": roster,
 		"slimes": world.scene.encounters.snapshot(),
+		"duel_gates": world.scene.duel_gates(),
 		"health": world.scene.max_hearts,
 		"progress": Progress.view(world.progress, ticket),
 		"receipt": world.receipts.get(ticket, {}),
@@ -186,7 +190,7 @@ func move_player(peer_id: int, position: Vector2, velocity: Vector2, facing: Vec
 	if not _membership.has(peer_id) or not position.is_finite() or not velocity.is_finite() or not facing.is_finite():
 		return
 	var world := _worlds[_membership[peer_id]]
-	if world.scene.shoppers.has(peer_id) or not world.scene.bounds.has_point(position) \
+	if not world.scene.in_adventure(peer_id) or not world.scene.bounds.has_point(position) \
 			or world.scene.epochs[peer_id] != epoch:
 		return
 	var state := [position, velocity.limit_length(300.0), facing.limit_length()]
@@ -202,7 +206,7 @@ func apply_action(peer_id: int, kind: String, cell: Vector2i, key: String, recei
 		return
 	var code := _membership[peer_id]
 	var world := _worlds[code]
-	if world.scene.shoppers.has(peer_id) or (not aimed and kind != "build"):
+	if not world.scene.in_adventure(peer_id) or (not aimed and kind != "build"):
 		relay.receive_action.rpc_id(peer_id, {"id": receipt_id, "ok": false})
 		return
 	var ticket := _tickets[peer_id]
@@ -285,11 +289,16 @@ func _disconnect_player(peer_id: int) -> void:
 	_membership.erase(peer_id)
 	var world := _worlds[code]
 	world.players.erase(peer_id)
-	var was_shopping: bool = world.scene.shoppers.erase(peer_id)
+	var was_visible: bool = world.scene.in_adventure(peer_id)
+	_clear_challenges(world, peer_id)
+	var duel: Duel = world.scene.duelists.get(peer_id)
+	if duel != null:
+		_end_duel(code, duel, "cancelled", 0)
+	world.scene.shoppers.erase(peer_id)
 	world.scene.health.erase(peer_id)
 	world.scene.epochs.erase(peer_id)
 	world.scene.next_swing.erase(peer_id)
-	if not was_shopping:
+	if was_visible:
 		for member: int in _connected_members(world):
 			relay.receive_leave.rpc_id(member, peer_id)
 	if world.players.is_empty():
@@ -410,6 +419,10 @@ func _save(code: String, world: Dictionary) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_slime_frame += delta
+	_duel_frame += delta
+	var broadcast_duels := _duel_frame >= 0.032
+	if broadcast_duels:
+		_duel_frame = 0.0
 	var broadcast := _slime_frame >= 0.075
 	if broadcast:
 		_slime_frame = 0.0
@@ -417,6 +430,7 @@ func _physics_process(delta: float) -> void:
 		var world := _worlds[code]
 		if not world.has("scene"):
 			continue
+		_tick_duels(code, world, delta, broadcast_duels)
 		world.scene.encounters.tick(delta, world.scene.visible_players(world.players), _tickets)
 		if broadcast:
 			var states: Dictionary = world.scene.encounters.snapshot()
@@ -435,7 +449,7 @@ func aimed_action(peer: int, kind: String, cell: Vector2i, key: String, receipt:
 		if prior.get("id") == receipt:
 			relay.receive_action.rpc_id(peer, prior)
 			return
-	if scene.shoppers.has(peer) or key.length() > 160 or pose.size() != 4 \
+	if not scene.in_adventure(peer) or key.length() > 160 or pose.size() != 4 \
 			or not pose[0] is Vector2 or not pose[1] is Vector2 or not pose[2] is Vector2 \
 			or not pose[3] is int or scene.epochs[peer] != pose[3] \
 			or not pose[0].is_finite() or not pose[1].is_finite() or not pose[2].is_finite() \
@@ -563,6 +577,7 @@ func _hurt_player(peer: int, damage: int, code: String) -> void:
 
 
 func _enter_shop(peer: int, world: Dictionary, shop: TrailShop) -> void:
+	_clear_challenges(world, peer)
 	var scene = world.scene
 	scene.shoppers[peer] = shop
 	scene.epochs[peer] += 1
@@ -637,3 +652,194 @@ func _update_hammer(record: Dictionary, hammer: HammerDefinition, kind: String) 
 		return "Deze hamer is nog niet van jou."
 	record.equipped = hammer.id
 	return ""
+
+
+func duel_input(peer: int, id: int, direction: Vector2) -> void:
+	if not _membership.has(peer):
+		return
+	var duel: Duel = _worlds[_membership[peer]].scene.duelists.get(peer)
+	if duel != null and duel.id == id:
+		duel.set_input(peer, direction, Time.get_ticks_msec())
+
+
+func duel_action(peer: int, kind: String, reference: int, cell: Vector2i, epoch: int) -> void:
+	if not _membership.has(peer):
+		return
+	var code := _membership[peer]
+	var world := _worlds[code]
+	var scene = world.scene
+	if scene.epochs[peer] != epoch:
+		return
+	var now := Time.get_ticks_msec()
+	var duel: Duel = scene.duelists.get(peer)
+	if duel != null:
+		if duel.id != reference:
+			return
+		if now >= duel.ends_at:
+			_end_duel(code, duel, "timeout", 0)
+		elif kind == "swing":
+			var swing := duel.swing(peer, now, scene.swing_cooldown)
+			if not swing.is_empty():
+				swing.merge({"kind": "duel_swing", "id": duel.id})
+				_send_to_fighters(duel, swing)
+		elif kind == "wall" and duel.build(peer, cell, now):
+			var trapped := duel.trapped_players()
+			var winner := duel.opponent(trapped[0]) if trapped.size() == 1 else 0
+			if winner != 0 and not _award_duel_win(code, winner):
+				# Like an adventure transaction, don't commit the action or
+				# announce success unless its private award has been saved.
+				duel.walls.erase(cell)
+				duel.fighters[peer].next_wall = now
+				_duel_notice(peer, "Munten opslaan lukt niet. Probeer opnieuw.")
+				return
+			_send_to_fighters(duel, {"kind": "duel_wall", "id": duel.id, "cell": cell})
+			if not trapped.is_empty():
+				_end_duel(code, duel, "trap", winner)
+		return
+
+	match kind:
+		"challenge":
+			if not _can_challenge(world, peer, reference) or _has_challenge(scene.challenges, peer) \
+					or _has_challenge(scene.challenges, reference):
+				_duel_notice(peer, "Deze speler is nu niet beschikbaar.")
+				return
+			_duel_sequence += 1
+			var seconds: float = Duel.RULES.challenge_seconds
+			scene.challenges[reference] = {"from": peer, "id": _duel_sequence,
+				"until": now + int(seconds * 1000)}
+			relay.receive_adventure.rpc_id(reference, {"kind": "duel_invite", "id": _duel_sequence,
+				"label": _appearances[peer].label})
+			_duel_notice(peer, "Uitdaging verstuurd.")
+		"accept", "decline":
+			var offer: Dictionary = scene.challenges.get(peer, {})
+			if offer.get("id", -1) != reference:
+				return
+			scene.challenges.erase(peer)
+			var challenger: int = offer.from
+			if kind == "accept" and now < offer.until and _can_challenge(world, challenger, peer):
+				_start_duel(world, challenger, peer, reference, now)
+			else:
+				var message := "Uitdaging geweigerd." if kind == "decline" else "Uitdaging niet meer beschikbaar."
+				_close_challenge(peer, offer, message)
+
+
+func _can_challenge(world: Dictionary, from: int, to: int) -> bool:
+	if from == to or not world.players.has(to) or not world.scene.in_adventure(from) \
+			or not world.scene.in_adventure(to) or not to in _connected_members(world):
+		return false
+	var start: Vector2 = world.players[from][0]
+	var end: Vector2 = world.players[to][0]
+	return start.distance_to(end) <= Duel.RULES.challenge_range \
+		and ActionTarget.obstacle(world.scene.world_2d, start, end).is_empty()
+
+
+func _has_challenge(challenges: Dictionary, peer: int) -> bool:
+	if challenges.has(peer):
+		return true
+	for offer: Dictionary in challenges.values():
+		if offer.from == peer:
+			return true
+	return false
+
+
+func _close_challenge(to: int, offer: Dictionary, message: String) -> void:
+	if _membership.has(to):
+		relay.receive_adventure.rpc_id(to, {"kind": "duel_invite_closed", "id": offer.id, "message": message})
+	if _membership.has(offer.from):
+		_duel_notice(offer.from, message)
+
+
+func _clear_challenges(world: Dictionary, peer: int) -> void:
+	var challenges: Dictionary = world.scene.challenges
+	for to: int in challenges.keys():
+		var offer: Dictionary = challenges[to]
+		if to == peer or offer.from == peer:
+			challenges.erase(to)
+			_close_challenge(to, offer, "Uitdaging niet meer beschikbaar.")
+
+
+func _duel_notice(peer: int, message: String) -> void:
+	relay.receive_adventure.rpc_id(peer, {"kind": "duel_notice", "message": message})
+
+
+func _award_duel_win(code: String, winner: int) -> bool:
+	var ticket := _tickets[winner]
+	var progress := Progress.copy_for(_worlds[code].progress, ticket)
+	progress.coins += Duel.RULES.win_coins
+	return _save_progress(code, ticket, progress)
+
+
+func _start_duel(world: Dictionary, first: int, second: int, id: int, now: int) -> void:
+	var scene = world.scene
+	var duel := Duel.new(id, first, second, {
+		first: world.players[first].duplicate(), second: world.players[second].duplicate(),
+	}, now)
+	scene.duels[id] = duel
+	for peer: int in duel.fighters:
+		scene.duelists[peer] = duel
+		scene.epochs[peer] += 1
+	var roster := {}
+	for peer: int in duel.fighters:
+		roster[peer] = _with_appearance(peer, duel.pose(peer, now).slice(0, 3))
+	for member in _connected_members(world):
+		if duel.fighters.has(member):
+			relay.receive_adventure.rpc_id(member, {"kind": "duel_enter", "id": id, "players": roster,
+				"epoch": scene.epochs[member], "remaining": duel.ends_at - now})
+		# Keep the underlying adventure roster in sync even for another duel or shop.
+		relay.receive_adventure.rpc_id(member, {"kind": "duel_gate", "id": id,
+			"point": duel.gate, "departures": duel.entries})
+
+
+func _send_to_fighters(duel: Duel, update: Dictionary) -> void:
+	for peer: int in duel.fighters:
+		relay.receive_adventure.rpc_id(peer, update)
+
+
+func _tick_duels(code: String, world: Dictionary, delta: float, broadcast: bool) -> void:
+	var now := Time.get_ticks_msec()
+	var scene = world.scene
+	for to: int in scene.challenges.keys():
+		var offer: Dictionary = scene.challenges[to]
+		if now >= offer.until:
+			scene.challenges.erase(to)
+			_close_challenge(to, offer, "Uitdaging verlopen.")
+	for duel: Duel in scene.duels.values():
+		if now >= duel.ends_at:
+			_end_duel(code, duel, "timeout", 0)
+			continue
+		duel.advance(delta, now)
+		if broadcast:
+			var poses := {}
+			for peer: int in duel.fighters:
+				poses[peer] = duel.pose(peer, now)
+			for peer: int in duel.fighters:
+				relay.receive_duel_frame.rpc_id(peer, duel.id, poses, duel.ends_at - now)
+
+
+func _end_duel(code: String, duel: Duel, reason: String, winner: int) -> void:
+	var world := _worlds[code]
+	var scene = world.scene
+	# A terminal event consumes the live match. No replay or reconnect can
+	# re-enter settlement; only the private, atomically saved balance persists.
+	scene.duels.erase(duel.id)
+	var members := _connected_members(world)
+	for member in members:
+		relay.receive_adventure.rpc_id(member, {"kind": "duel_gate_done", "id": duel.id})
+	for peer: int in duel.fighters:
+		if peer not in members:
+			scene.duelists.erase(peer)
+			continue
+		var point: Vector2 = scene.duel_return_point(duel.entries[peer][0], scene.visible_players(world.players))
+		scene.duelists.erase(peer)
+		scene.epochs[peer] += 1
+		var state := [point, Vector2.ZERO, duel.entries[peer][2]]
+		world.players[peer] = state
+		relay.receive_adventure.rpc_id(peer, {"kind": "duel_exit", "id": duel.id, "reason": reason,
+			"winner": winner, "award": Duel.RULES.win_coins if winner == peer else 0,
+			"state": state, "epoch": scene.epochs[peer]})
+		for other in members:
+			if other != peer:
+				relay.receive_join.rpc_id(other, peer, _with_appearance(peer, state))
+		_broadcast_effect("duel_return", point, Vector2.ZERO, code)
+		if winner == peer:
+			_private_progress(peer, "", "coin")

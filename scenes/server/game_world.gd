@@ -15,6 +15,9 @@ var resources: Dictionary[String, Collectable] = {}
 var bounds: Rect2
 var encounters := Encounters.new()
 var shops: Dictionary[String, TrailShop] = {}
+var challenges: Dictionary = {}
+var duels: Dictionary = {}
+var duelists: Dictionary = {}
 var shoppers: Dictionary[int, TrailShop] = {}
 var epochs: Dictionary[int, int] = {}
 var health: Dictionary[int, int] = {}
@@ -122,13 +125,53 @@ func target_for(kind: String, cell: Vector2i, key: String, players: Dictionary, 
 	return null
 
 
+func in_adventure(peer: int) -> bool:
+	return not shoppers.has(peer) and not duelists.has(peer)
+
+
 func visible_players(players: Dictionary) -> Dictionary:
-	if shoppers.is_empty():
+	if shoppers.is_empty() and duelists.is_empty():
 		return players
-	var active := players.duplicate()
-	for peer: int in shoppers:
-		active.erase(peer)
+	var active := {}
+	for peer: int in players:
+		if in_adventure(peer):
+			active[peer] = players[peer]
 	return active
+
+
+func duel_gates() -> Dictionary:
+	var gates := {}
+	for id: int in duels:
+		gates[id] = duels[id].gate
+	return gates
+
+
+func duel_return_point(entry: Vector2, active: Dictionary) -> Vector2:
+	var circle := CircleShape2D.new()
+	circle.radius = avatar_radius
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.collision_mask = 2
+	if _safe_return(entry, active, query):
+		return entry
+	var nearest := spawn
+	var best := INF
+	var region := encounters.navigation.region
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
+			var point := construction.cell_to_world(Vector2i(x, y))
+			var distance := point.distance_squared_to(entry)
+			if distance < best and _safe_return(point, active, query):
+				best = distance
+				nearest = point
+	return nearest
+
+
+func _safe_return(point: Vector2, active: Dictionary, query: PhysicsShapeQueryParameters2D) -> bool:
+	if not encounters.is_free(point, active):
+		return false
+	query.transform = Transform2D(0.0, point)
+	return world_2d.direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func free_exit(shop: TrailShop, active: Dictionary) -> Variant:

@@ -134,7 +134,7 @@ func _process(_delta: float) -> void:
 	# In an online session this runs before game.gd has wired up player —
 	# that only happens once this client's own avatar spawns, which waits
 	# for the relay connection to actually complete.
-	if player == null or player.in_shop:
+	if player == null or player.in_shop or player.in_duel:
 		highlight.hide()
 		return
 
@@ -161,7 +161,7 @@ func _process(_delta: float) -> void:
 # -------------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player == null or player.in_shop:
+	if player == null or player.in_shop or player.in_duel:
 		return
 	if event.is_action_pressed("choose_building"):
 		if is_choosing:

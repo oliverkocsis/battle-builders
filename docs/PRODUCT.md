@@ -45,13 +45,14 @@ Released so far:
 - Each browser profile remembers its material backpack, coins, owned hammers, and equipped hammer separately for each shared world.
 - Players can choose a nickname and shirt color in the main menu. The same browser profile remembers both across worlds.
 - A pixel-art main menu and top-right in-game controls for copying an invitation and returning to the menu.
+- **Trap Your Friend**, an optional 1v1 duel that takes place outside the cooperative adventure.
 - Deployment to a public, live GitHub Pages URL.
 
 Not yet released, but planned for V0.1 — see [V0.1 backlog](backlog/0088-first-playable-adventure.md): a six-slot quick-access toolbar, the Slime King, treasure chests, broader progress saves and sound effects, session permissions, cooperative boss scaling, and teammate revival.
 
 Explicitly out of scope for V0.1 entirely, even if related or seemingly easy:
 
-- Competitive multiplayer (dedicated battle arenas) — see the [competitive multiplayer backlog](backlog/0400-competitive-multiplayer.md).
+- Other competitive modes, teams, and rankings — see the [competitive multiplayer backlog](backlog/0400-competitive-multiplayer.md).
 - Vehicles and machines.
 - Multiple adventure regions.
 - Character customization beyond a nickname and shirt color.
@@ -121,6 +122,15 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 - The game saves the material balance after confirmed gains and spending. It restores that balance when a player returns to the same world in the same browser profile, whether they resume from the menu, refresh or reopen the browser, or rejoin by code or link. A different world, a different browser profile or cleared site data starts with an empty backpack. An invitation grants access to the world, not to another player's backpack.
 - Coins and hammer ownership/equipment are private to the same world and browser profile, like the backpack. They are restored on returning, including after closing the browser; an invite alone cannot access someone else’s progress.
 - Session permissions, cooperative boss scaling and revival are still to come — see [V0.1 backlog](backlog/0088-first-playable-adventure.md).
+
+### Trap Your Friend
+
+- Walk near another player in the same adventure world and choose **Daag uit** (**R**). The recipient can choose **Accepteren** (**Enter**) or **Weigeren** (**Esc**). A challenge expires after 12 seconds and can start a duel only while both players are still nearby and available. Hammer bonks in the adventure remain harmless.
+- The two duelists hop away in a cartoon puff and start apart in a temporary arena with identical wooden hammers. Other players continue adventuring. A decorative **Duel bezig** gate marks the departure spot for observers and late joiners; duelists no longer occupy or affect the adventure map while away.
+- **Actie** (**E**) bonks at short range and cannot hit through walls. A hit dazes the player for three seconds without costing hearts or causing knockback. They cannot move, swing, or build while dazed. Hits do not extend the daze, and recovery gives one second of protection from another daze.
+- **Zet** (**F**) places a free, unbreakable wall on a valid tile in front of the player without opening a build menu. Walls cannot overlap players or obstacles, and placements are at least 1.1 seconds apart.
+- After each successful placement, a player who can reach at most four tiles, including their own, is **Gevangen!** and loses, even if they trapped themselves. Trapping both players at once or reaching the 60-second limit is a draw. Leaving or disconnecting cancels the duel.
+- A win adds five coins directly to the winner’s saved balance in that adventure world, once per win. Draws and cancellations pay nothing. Players who are still connected return to their departure spots or the nearest safe, free tiles. The gate folds away and arena walls and daze effects are discarded. Other adventure progress is unchanged.
 
 ### Interface
 

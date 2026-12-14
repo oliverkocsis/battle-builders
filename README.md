@@ -63,6 +63,12 @@ out of the landing circle or put a wall in the way. Pick up the coins after
 chasing a slime off. Three encounters pay for the stone hammer at any shop.
 Open one by facing its door and pressing **Actie**.
 
+To play **Trap Your Friend**, walk near a friend and choose **Daag uit** (**R**).
+They can accept with **Accepteren** (**Enter**) or decline with **Weigeren**
+(**Esc**). In the arena, use **Actie** (**E**) to daze your opponent and
+**Zet** (**F**) to close off a pocket with unbreakable walls. A win saves five
+coins in your adventure world. Other players can keep exploring while you duel.
+
 On a computer, a card at the bottom right shows which key does what. The
 game's text is in Dutch.
 

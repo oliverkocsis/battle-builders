@@ -32,6 +32,9 @@ const Appearance := preload("res://systems/network/player_appearance.gd")
 
 var game: Node
 var in_shop := false
+var in_duel := false
+var is_duel_dazed := false
+var _daze_phase := 0.0
 var aimed_action: ActionTarget
 var construction: ConstructionController
 
@@ -80,10 +83,14 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_duel_dazed:
+		_daze_phase += delta * 6.0
+		sprite.rotation = sin(_daze_phase * 1.8) * 0.20
+		queue_redraw()
 	# Every connected client sees every avatar, but only the one matching
 	# its own peer id reads input and moves itself — everyone else's
 	# position and facing arrive through the room relay, and are animated here.
-	if is_multiplayer_authority() and not in_shop:
+	if is_multiplayer_authority() and not in_shop and not in_duel:
 		# Use what was shown before this press, never silently switch targets.
 		if Input.is_action_just_pressed("interact") and not construction.is_choosing:
 			game.use_action(aimed_action)
@@ -94,7 +101,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
-	var direction := _read_movement_input()
+	var direction := read_movement_input()
 	# While the Bouw list is open, left and right choose what to build, so
 	# the player stands still.
 	if construction and construction.is_choosing:
@@ -172,7 +179,7 @@ func get_facing_direction() -> Vector2i:
 ## second time: pushing the stick halfway would move the player at about a
 ## third of full speed instead of half. A keyboard key is always full
 ## strength, so this changes nothing for keyboard play.
-func _read_movement_input() -> Vector2:
+func read_movement_input() -> Vector2:
 	var direction := Input.get_vector(
 		"move_left", "move_right", "move_up", "move_down", 0.0)
 	if direction.length() > 1.0:
@@ -198,3 +205,29 @@ func _update_animation(direction: Vector2) -> void:
 		sprite.flip_h = false
 
 	sprite.play()
+
+
+func set_duel_dazed(value: bool) -> void:
+	if is_duel_dazed == value:
+		return
+	is_duel_dazed = value
+	_daze_phase = 0.0
+	var nickname: Label = $Nickname
+	nickname.position.y += -15.0 if value else 15.0
+	sprite.rotation = 0.0
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not is_duel_dazed:
+		return
+	for index in 3:
+		var heading := _daze_phase + TAU / 3.0 * index
+		var point := Vector2(cos(heading) * 19, -26 + sin(heading) * 5)
+		var star := PackedVector2Array()
+		for tip in 10:
+			var radius := 6.0 if tip % 2 == 0 else 2.5
+			star.append(point + Vector2.from_angle(PI / 5.0 * tip - PI / 2.0) * radius)
+		draw_colored_polygon(star, Color("#ffe476"))
+		star.append(star[0])
+		draw_polyline(star, Color("#91612f"), 1.5, true)

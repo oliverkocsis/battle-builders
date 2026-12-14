@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func play(kind: String, point: Vector2, direction: Vector2, tint: Color) -> void:
-	play_sound(kind, point)
+	play_sound("pop" if kind in ["duel_puff", "duel_return"] else kind, point)
 	_effects.append({"kind": kind, "point": point, "direction": direction, "tint": tint, "time": 0.0})
 
 
@@ -50,6 +50,11 @@ func _draw() -> void:
 				ThemeDB.fallback_font.draw_string_outline(get_canvas_item(), caption, "Weg!",
 					HORIZONTAL_ALIGNMENT_CENTER, 64, 15, 5, Color(0.25, 0.17, 0.25, fade))
 				draw_string(ThemeDB.fallback_font, caption, "Weg!", HORIZONTAL_ALIGNMENT_CENTER, 64, 15, ink)
+			"duel_puff", "duel_return":
+				for index in 6:
+					var direction := Vector2.from_angle(index * TAU / 6.0)
+					var cloud := point - Vector2(0, 5) + direction * (5.0 + (1.0 - fade) * 24)
+					draw_circle(cloud, 4.0 + fade * 4.0, Color(1.0, 0.95, 0.82, fade), true, -1.0, true)
 			"return":
 				draw_arc(point - Vector2(0, 7), 5 + 15 * (1 - fade), 0, TAU, 20, ink, 2, true)
 

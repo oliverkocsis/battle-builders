@@ -11,6 +11,7 @@ signal world_changed(change: Dictionary)
 signal action_finished(result: Dictionary)
 signal slimes_changed(states: Dictionary)
 signal adventure_changed(update: Dictionary)
+signal duel_frame(id: int, poses: Dictionary, remaining: int)
 
 const RELAY_URL := "wss://relay.battlebuilders.nl"
 const CODE_ALPHABET := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -214,3 +215,20 @@ func receive_adventure(update: Dictionary) -> void:
 func submit_shop(kind: String, key: String, epoch: int) -> void:
 	if host != null:
 		host.shop_action(multiplayer.get_remote_sender_id(), kind, key, epoch)
+
+
+@rpc("any_peer", "reliable")
+func submit_duel(kind: String, reference: int, cell: Vector2i, epoch: int) -> void:
+	if host != null:
+		host.duel_action(multiplayer.get_remote_sender_id(), kind, reference, cell, epoch)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 3)
+func submit_duel_input(id: int, direction: Vector2) -> void:
+	if host != null:
+		host.duel_input(multiplayer.get_remote_sender_id(), id, direction)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 3)
+func receive_duel_frame(id: int, poses: Dictionary, remaining: int) -> void:
+	duel_frame.emit(id, poses, remaining)

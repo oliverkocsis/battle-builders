@@ -32,6 +32,9 @@ extends CanvasLayer
 @onready var list: VBoxContainer = $Panel/List
 
 
+var _suppressed := false
+
+
 func _ready() -> void:
 	for words in rows:
 		_add_row(words, rows[words].split(",", false))
@@ -62,7 +65,12 @@ func _add_row(words: String, actions: PackedStringArray) -> void:
 
 
 func _on_touch_controls_switched(touch_shown: bool) -> void:
-	visible = not touch_shown
+	visible = not touch_shown and not _suppressed
+
+
+func suppress(value: bool) -> void:
+	_suppressed = value
+	_on_touch_controls_switched(touch_controls != null and touch_controls.is_showing())
 
 
 ## The name of the first key on an action, such as "E" or "Shift".
