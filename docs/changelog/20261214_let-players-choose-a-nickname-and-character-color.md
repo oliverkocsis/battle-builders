@@ -55,8 +55,12 @@ Keep both rows inside the existing pixel-art menu card. Align their edges with t
 - Each of the 12 atlas frames contains exactly 78 pixels in the original shirt blue. The Web export builds with the existing non-threaded preset; the final package was built from a clean staging copy to exclude unrelated ignored local screenshots and browser files.
 - Two independent Chrome profiles verified all four menu entry paths, duplicate nicknames, the village and forest, all five local and remote shirt colors, late joins, private shop exit, and natural slime damage and respawn. Appearance survived refresh/rejoin, a full browser reopen before first entry, and a later browser reopen into a different world. The browser accessibility tree exposed the Dutch control names and pressed swatch; keyboard navigation, swatch activation, and accented nickname input and paste passed.
 - Chromium iPad Mini landscape emulation covered touch selection, no keyboard focus on arrival, accented virtual input, and touch scrolling with a simulated keyboard-sized visual viewport. No physical tablet was available: the actual OS keyboard, on-device touch feel and performance, and tablet screen-reader operation remain unverified.
+- Release candidate: reran the three Godot suites and built a Web export from the exact committed source in a clean staging directory.
 
 ## Release
 
-- Date:
-- Version or release reference:
+- Date: 2026-12-14
+- Version or release reference: commit `cb7d26fe22862d02d26c4d28ddb41ab09f8d6738`.
+- The production relay restarted at 20:26:51 UTC using the existing world directory. The deployed session, protocol, and appearance source files matched the release by checksum.
+- [GitHub Pages run 49385009416](https://github.com/oliverkocsis/battle-builders/actions/runs/49385009416) passed the Web export, smoke test, and multiplayer integration test and published the game. The existing CI Node.js deprecation warning remains tracked under BB-031.
+- Verified at [battlebuilders.nl](https://battlebuilders.nl/): two independent Chromium profiles created and joined the same world by invite, saw distinct shirt colors and the later player's duplicate-name suffix, and restored appearance after refreshing and resuming.
