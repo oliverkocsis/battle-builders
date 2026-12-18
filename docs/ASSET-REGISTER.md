@@ -16,6 +16,7 @@ Update this file in the same change that imports the asset — not afterwards.
 | Placeholder tree | `assets/environments/tree.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder rock | `assets/environments/rock.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder player character | `assets/characters/player.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
+| Puddle Lurker slime and defeat puff | `assets/characters/puddle_lurker.png` | Battle Builders project | Hand-drawn pixel art for this project from the supplied Puddle Lurker v2 design | MIT — same as the project source | No |
 | Placeholder touch-control buttons | `assets/ui/button_*.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder resource icons | `assets/ui/icon_wood.png`, `icon_stone.png`, `icon_soil.png`, `icon_coin.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Placeholder construction tiles (wooden wall, stone wall, wooden floor, stone path) | `assets/environments/construction_tiles.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
@@ -23,7 +24,7 @@ Update this file in the same change that imports the asset — not afterwards.
 | Menu clearing backdrop and home icon | `assets/ui/menu_clearing.png`, `assets/ui/icon_menu.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 | Game icon | `icon.png` | Battle Builders project | Created for this project (`tools/make_placeholder_art.py`) | MIT — same as the project source | No |
 
-**All current artwork is placeholder art generated for this project**, so nothing yet carries a third-party license or an attribution obligation. When real artwork is imported — Kenney and the Ninja Adventure pack are the approved starting points — add it to this table in the same change, and remove the placeholder row it replaces.
+**All current artwork was created for this project**, so nothing yet carries a third-party license or an attribution obligation. When third-party artwork is imported — Kenney and the Ninja Adventure pack are the approved starting points — add it to this table in the same change, and remove the placeholder row it replaces.
 
 ## Sound and music
 

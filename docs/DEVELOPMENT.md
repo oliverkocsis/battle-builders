@@ -45,6 +45,7 @@ Use one Godot version throughout development; do not upgrade automatically when 
 | Resource HUD | Materials, hearts, coins, equipped hammer and contextual action feedback | `scenes/ui/resource_hud.tscn` |
 | Contextual action | Directional selection with reach and line-of-sight checks | `scenes/adventure/action_target.gd` |
 | Slime encounters | Per-world targeting, editable slime phases, jump and obstacle-aware grid routing | `scenes/server/slime_encounters.gd`, `scenes/adventure/slime.tscn` |
+| Slime visuals | Puddle Lurker sprite poses and defeat puff driven by the existing encounter state on the client | `scenes/adventure/slime.tscn`, `assets/characters/puddle_lurker.png` |
 | Hammer Trail progression | Personal pickups, durable balance and gear, and private doorway shops | `scenes/server/trail_progress.gd`, `scenes/adventure/trail_shop.tscn`, `scenes/ui/hammer_shop.tscn` |
 | Construction definitions | What can be built (id, display name, icon, cost, tile) | `data/building_*.tres` |
 | Construction layer | Tile-based placement/removal, collision via tileset | `ConstructionLayer` in the map scene, `data/construction_tileset.tres` |

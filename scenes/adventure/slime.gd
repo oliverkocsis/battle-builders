@@ -3,6 +3,10 @@ class_name TrailSlime
 extends CharacterBody2D
 
 enum Phase { IDLE, CHASE, WARNING, JUMP, EXIT, GONE }
+# Frame order in the Art sprite sheet.
+enum Pose { BLOB, BRACE, PUDDLE, SPRING, STARTLED, PUFF, BLOOM, WISPS }
+
+const PUFF_START := 0.54
 
 @export_range(1, 20) var max_hearts := 5
 @export var chase_range := 250.0
@@ -36,6 +40,8 @@ var _hit_flash := 0.0
 var _clock := 0.0
 var _interpolate := false
 
+@onready var _art: Sprite2D = $Art
+
 
 func _ready() -> void:
 	spawn = global_position
@@ -59,7 +65,9 @@ func network_state() -> Array:
 
 
 func apply_network_state(state: Array, snap: bool = false) -> void:
-	if state[2] < hearts:
+	if snap or state[1] >= Phase.EXIT:
+		_hit_flash = 0.0
+	elif state[2] < hearts:
 		_hit_flash = 0.18
 	if snap or global_position.distance_to(state[0]) > 120.0 or phase >= Phase.EXIT or state[1] >= Phase.EXIT:
 		global_position = state[0]
@@ -76,7 +84,43 @@ func _process(delta: float) -> void:
 		remaining = maxf(0.0, remaining - delta)
 	_clock += delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_update_art()
 	queue_redraw()
+
+
+func _update_art() -> void:
+	_art.visible = phase != Phase.GONE
+	var pose := Pose.BLOB
+	var rise := 0.0
+	var tint := Color.WHITE
+	match phase:
+		Phase.CHASE:
+			if fmod(_clock, 0.42) < 0.10:
+				pose = Pose.BRACE
+		Phase.WARNING:
+			pose = Pose.BRACE if remaining > warning_seconds * 0.80 else Pose.PUDDLE
+		Phase.JUMP:
+			pose = Pose.SPRING
+			rise = sin(PI * (1.0 - remaining / jump_seconds)) * 21.0
+		Phase.EXIT:
+			var progress := 1.0 - remaining / exit_seconds
+			if progress < PUFF_START:
+				pose = Pose.STARTLED
+				rise = sin(PI * clampf((progress - 0.12) / (PUFF_START - 0.12), 0.0, 1.0)) * 11.0
+			else:
+				var spread := (progress - PUFF_START) / (1.0 - PUFF_START)
+				if spread < 0.24:
+					pose = Pose.PUFF
+				elif spread < 0.62:
+					pose = Pose.BLOOM
+				else:
+					pose = Pose.WISPS
+					tint.a = 1.0 - smoothstep(0.62, 1.0, spread)
+	if _hit_flash > 0.0 and phase < Phase.EXIT:
+		tint = Color(1.45, 1.45, 1.45)
+	_art.frame = pose
+	_art.position.y = -roundf(rise)
+	_art.self_modulate = tint
 
 
 func _draw() -> void:
@@ -92,44 +136,13 @@ func _draw() -> void:
 		ThemeDB.fallback_font.draw_string_outline(get_canvas_item(), caption, "SPRONG!",
 			HORIZONTAL_ALIGNMENT_CENTER, 84, 16, 5, Color("#533347"))
 		draw_string(ThemeDB.fallback_font, caption, "SPRONG!", HORIZONTAL_ALIGNMENT_CENTER, 84, 16, Color("#fff1a7"))
-	var rise := 0.0
-	var squash := Vector2.ONE
-	if phase == Phase.IDLE:
-		rise = maxf(0.0, sin(_clock * 2.8)) * 3.0
-	elif phase == Phase.WARNING:
-		squash = Vector2(1.17, 0.66 + 0.06 * sin(_clock * 25.0))
-	elif phase == Phase.JUMP:
-		rise = sin(PI * (1.0 - remaining / jump_seconds)) * 21.0
-	elif phase == Phase.EXIT:
-		var progress := 1.0 - remaining / exit_seconds
-		if progress > 0.54:
-			_draw_puff((progress - 0.54) / 0.46)
-			return
-		squash = Vector2(1.15, 0.7) if progress < 0.20 else Vector2(0.92, 1.08)
-		rise = sin(PI * clampf((progress - 0.20) / 0.44, 0, 1)) * 18.0
-	draw_set_transform(Vector2(0, -rise - 8), 0.0, squash)
-	draw_circle(Vector2.ZERO, 15, Color("#602734"))
-	var red := Color("#ffaaa0") if _hit_flash > 0 else Color("#ed5555")
-	draw_circle(Vector2(0, -1), 13, red)
-	draw_circle(Vector2(-6, -10), 3, Color("#ff8c77"))
-	draw_rect(Rect2(-8, 3, 16, 9 if phase == Phase.EXIT else 6), Color("#702a42"))
-	draw_rect(Rect2(-5, 3, 4, 5), Color("#fff0d3"))
-	draw_rect(Rect2(1, 3, 4, 5), Color("#fff0d3"))
-	for eye in [-7, 7]:
-		draw_circle(Vector2(eye, -5), 6, Color("#392a42"))
-		draw_circle(Vector2(eye, -5), 4, Color("#fff0d3"))
-		draw_rect(Rect2(eye, -6, 2, 4), Color("#392a42"))
-	draw_rect(Rect2(-2, -6, 4, 2), Color("#392a42"))
-	draw_set_transform(Vector2.ZERO)
+	if phase < Phase.EXIT or _art.frame == Pose.STARTLED:
+		var half_width := 6.0 if phase == Phase.JUMP else 13.0
+		var shadow := Color(0.12, 0.14, 0.20, 0.30)
+		draw_rect(Rect2(-half_width, -1, half_width * 2, 3), shadow)
+		draw_rect(Rect2(2 - half_width, 2, half_width * 2 - 4, 2), shadow)
 	if phase in [Phase.CHASE, Phase.WARNING, Phase.JUMP]:
-		var bar := Rect2(-16, -33, 32, 5)
+		var bar := Rect2(-16, _art.position.y - 33, 32, 5)
 		draw_rect(bar, Color("#392a42"))
 		bar.size.x *= float(hearts) / max_hearts
 		draw_rect(bar.grow(-1), Color("#ff9d8b"))
-
-
-func _draw_puff(progress: float) -> void:
-	var cloud := Color(1.0, 0.96, 0.82, 1.0 - progress)
-	for index in 6:
-		var offset := Vector2.from_angle(index * TAU / 6.0) * (4.0 + 19.0 * progress)
-		draw_circle(Vector2(0, -8) + offset, 7.0 + 3.0 * progress, cloud)

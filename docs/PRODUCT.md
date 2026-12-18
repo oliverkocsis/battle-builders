@@ -24,7 +24,7 @@ A single game where building is not just a creative tool but a tactical option d
 
 ### Solution
 
-A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Red slimes navigate around what the player builds. Chasing them off earns coins for hammer upgrades.
+A top-down 2D tile-based world, played with touch controls on a tablet (and keyboard on desktop), where the player collects materials and builds and removes walls and floors. Blue slimes navigate around what the player builds. Chasing them off earns coins for hammer upgrades.
 
 ### Success Criteria
 
@@ -41,7 +41,7 @@ Released so far:
 - Building and removing wooden walls, stone walls, wooden floors and stone paths, including over water to form bridges.
 - Full play by touch on a tablet, and by keyboard on desktop.
 - Account-free multiplayer for up to four players in each world. Players can start a world, join by code or link, or continue their last game. Shared buildings and resources are saved for 30 days after the last player leaves.
-- The Hammer Trail: six starter hearts, a wooden hammer, red slime encounters, personal coin pickups, and three shops with stone and iron upgrades.
+- The Hammer Trail: six starter hearts, a wooden hammer, Puddle Lurker encounters, personal coin pickups, and three shops with stone and iron upgrades.
 - Each browser profile remembers its material backpack, coins, owned hammers, and equipped hammer separately for each shared world.
 - Players can choose a nickname and shirt color in the main menu. The same browser profile remembers both across worlds.
 - A pixel-art main menu and top-right in-game controls for copying an invitation and returning to the menu.
@@ -104,9 +104,9 @@ Controls use named `InputMap` actions only, mapped identically for keyboard and 
 
 ### Slime encounters and shops
 
-- Idle red slimes with glasses and front teeth are harmless. A slime has five hearts and only chases players who hit it during that encounter. If none remain in chase range, it returns to idle, heals, and clears reward eligibility. A hammer bonk on a friend is harmless and causes no damage or knockback.
-- A slime squashes and marks its landing before jumping. A hit costs one heart; the player can move out of the landing area. A slime waits three seconds after a jump, and only one slime at a time commits to attacking any one player. Slimes route around construction and wait if boxed in; opening a route lets them resume pursuit.
-- The last hit chases the slime off in a startled hop and a soft puff with a pop sound. Each player who hit it earns one personal pickup worth five coins at that spot, regardless of hammer or last hit. Pickups must be collected with **Actie**, are visible only to their owners, and cannot be collected twice. The slime can return after 60 seconds once its spawn is clear.
+- Idle Puddle Lurkers are harmless blue blobs. A slime has five hearts and only chases players who hit it during that encounter. If none remain in chase range, it returns to idle, heals, and clears reward eligibility. A hammer bonk on a friend is harmless and causes no damage or knockback.
+- A slime flattens into a puddle and marks its landing before springing up as a droplet. A hit costs one heart; the player can move out of the landing area. A slime waits three seconds after a jump, and only one slime at a time commits to attacking any one player. Slimes route around construction and wait if boxed in; opening a route lets them resume pursuit.
+- The last hit makes the slime turn pale, give a startled hop, and disappear in a cream-colored pixel puff with gold flecks and a pop sound. Each player who hit it earns one personal pickup worth five coins at that spot, regardless of hammer or last hit. Pickups must be collected with **Actie**, are visible only to their owners, and cannot be collected twice. The slime can return after 60 seconds once its spawn is clear.
 - The village, forest edge and rocky area each have a shop with the same hammer sign and catalogue. **Actie** at a doorway opens a private shop. The shopper keeps their slot but is absent from the shared map: other players cannot see, collide with, or target them, and slimes stop targeting them. **Naar buiten** returns the shopper to a free tile outside that shop. The shared world keeps running.
 - The wooden hammer is free and deals one heart. Stone costs 15 coins and deals two hearts. Iron costs 25 coins and deals three hearts. Upgrades can be bought independently; a successful purchase equips the new hammer, and owned hammers can be swapped at any shop. A blocked purchase explains why without changing coins or equipment.
 
