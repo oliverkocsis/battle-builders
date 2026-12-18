@@ -31,5 +31,6 @@ Update the slime to look like the design attached. #attachment:Pasted Image #att
 - The Godot 4.7.2 Web release export produced the HTML, WASM, and game pack.
 
 ## Release
-- Date:
-- Version or release reference:
+- Date: 2026-12-18
+- Version or release reference: `3aa2507`, [GitHub Pages run 50355516259](https://github.com/oliverkocsis/battle-builders/actions/runs/50355516259).
+- Verified that the public site served the updated Godot pack with the Puddle Lurker scene and the exact tested sprite texture. The existing production relay was unchanged.
